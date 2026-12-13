@@ -1,0 +1,43 @@
+package ec.edu.uce.comercial.prisma_iq.sync.infraestructure.web;
+
+import ec.edu.uce.comercial.prisma_iq.sync.application.SyncService;
+import ec.edu.uce.comercial.prisma_iq.sync.application.dto.LoteSincronizacionDto;
+import ec.edu.uce.comercial.prisma_iq.sync.application.dto.ResultadoSincronizacionDto;
+import ec.edu.uce.comercial.prisma_iq.sync.application.dto.ResumenConsultaRemotaDto;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Controlador REST que atiende la sincronización offline de la caja principal
+ * y las consultas remotas desde otros dispositivos autorizados.
+ */
+@RestController
+@RequestMapping("/api/v1/sync")
+public class SyncController {
+
+    private final SyncService syncService;
+
+    public SyncController(SyncService syncService) {
+        this.syncService = syncService;
+    }
+
+    // Endpoint POST /api/v1/sync/ventas (envío de lote offline desde la PWA)
+    @PostMapping("/ventas")
+    public ResponseEntity<ResultadoSincronizacionDto> sincronizarVentas(
+            @Valid @RequestBody LoteSincronizacionDto lote) {
+        return ResponseEntity.ok(syncService.sincronizarVentasOffline(lote));
+    }
+
+    // Endpoint GET /api/v1/sync/consulta-remota/{branchId} (vista remota para celular/PC)
+    @GetMapping("/consulta-remota/{branchId}")
+    public ResponseEntity<ResumenConsultaRemotaDto> consultarRemoto(@PathVariable UUID branchId) {
+        return ResponseEntity.ok(syncService.obtenerResumenRemoto(branchId));
+    }
+}

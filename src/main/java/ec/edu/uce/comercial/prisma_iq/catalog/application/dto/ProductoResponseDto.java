@@ -1,0 +1,20 @@
+package ec.edu.uce.comercial.prisma_iq.catalog.application.dto;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
+/**
+ * DTO de salida con la información limpia del producto para la PWA y el Asesor IA.
+ */
+public record ProductoResponseDto(
+    UUID productId,
+    UUID businessId,
+    String sku,
+    String nombre,
+    String categoria,
+    String descripcion,
+    BigDecimal precioVenta,
+    BigDecimal costoUnitario,
+    String unidadMedida,
+    String caracteristicas
+) {}
