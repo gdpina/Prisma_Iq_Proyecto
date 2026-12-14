@@ -4,7 +4,9 @@ import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -19,7 +21,7 @@ import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.TipoMovimiento;
 @Service
 public class CatalogService {
 
-   private final ProductoRepository productoRepository;
+    private final ProductoRepository productoRepository;
     private final InventoryService inventoryService;
 
     public CatalogService(ProductoRepository productoRepository, InventoryService inventoryService) {
@@ -60,13 +62,27 @@ public class CatalogService {
         return toResponse(p);
     }
 
+    @Transactional
+    public List<ProductoResponseDto> crearProductosEnLote(List<CrearProductoDto> dtos) {
+        Set<String> skusVistos = new HashSet<>();
+        for (CrearProductoDto dto : dtos) {
+            String skuNormalizado = dto.sku().trim().toUpperCase();
+            if (!skusVistos.add(skuNormalizado)) {
+                throw new IllegalArgumentException("SKU duplicado dentro del archivo: " + dto.sku());
+            }
+        }
+        return dtos.stream()
+                .map(this::crearProducto)
+                .toList();
+    }
+
     public List<ProductoResponseDto> listarPorNegocio(UUID businessId) {
         return productoRepository.listarPorNegocio(businessId).stream()
                 .map(this::toResponse)
                 .toList();
     }
 
-   private ProductoResponseDto toResponse(Producto p) {
+    private ProductoResponseDto toResponse(Producto p) {
         return new ProductoResponseDto(
                 p.getId(),
                 p.getSku(),
@@ -81,5 +97,4 @@ public class CatalogService {
                 p.getPrecioVenta(),
                 p.isActivo());
     }
-
 }
