@@ -12,12 +12,18 @@ import java.util.UUID;
  */
 public record CrearProductoDto(
     @NotNull UUID businessId,
-    @NotBlank String sku,
+    UUID branchId,
+    @NotBlank String codigo,
     @NotBlank String nombre,
     String categoria,
     String descripcion,
-    @NotNull @Positive BigDecimal precioVenta,
-    @PositiveOrZero BigDecimal costoUnitario,
+    String marca,
+    String modeloVariante,
+    String caracteristicas,
     @NotBlank String unidadMedida,
-    String caracteristicas
+    @PositiveOrZero BigDecimal costoUnitario,
+    @NotNull @Positive BigDecimal precioVenta,
+    Boolean activo,
+    @PositiveOrZero Integer stockInicial,
+    @PositiveOrZero Integer stockMinimo
 ) {}

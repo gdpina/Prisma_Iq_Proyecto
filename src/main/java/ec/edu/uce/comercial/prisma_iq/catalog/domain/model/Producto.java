@@ -11,66 +11,62 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /**
- * Entidad JPA que representa un producto comercializable en la tabla 'productos'.
- * Cumple con los criterios del Plan Técnico: UUID para evitar colisiones offline
- * y BigDecimal para importes exactos en USD.
+ * Entidad JPA que representa un artículo comercializable en la tabla 'productos'.
+ * Mapea las columnas maestras del catálogo y especificaciones para el Asesor IA.
  */
 @Entity
 @Table(name = "productos")
 public class Producto {
 
-    // Identificador único UUID del producto (productId en los contratos JSON)
     @Id
     @Column(name = "prod_id")
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    // Negocio al que pertenece este producto (aislamiento de datos)
     @Column(name = "prod_business_id", nullable = false)
     private UUID businessId;
 
-    // Código interno o código de barras del producto
-    @Column(name = "prod_sku", nullable = false)
-    private String sku;
+    // Código único interno o de fábrica (columna CÓDIGO)
+    @Column(name = "prod_codigo", nullable = false)
+    private String codigo;
 
-    // Nombre comercial del producto
     @Column(name = "prod_nombre", nullable = false)
     private String nombre;
 
-    // Categoría o línea del producto (ej. "Iluminación", "Audio", "Frenos")
     @Column(name = "prod_categoria")
     private String categoria;
 
-    // Descripción detallada para el catálogo y el asesor IA
     @Column(name = "prod_descripcion", columnDefinition = "TEXT")
     private String descripcion;
 
-    // Precio de venta al público en USD (exacto con 2 decimales)
-    @Column(name = "prod_precio_venta", precision = 12, scale = 2, nullable = false)
-    private BigDecimal precioVenta;
+    @Column(name = "prod_marca")
+    private String marca;
 
-    // Costo unitario de compra en USD (para calcular márgenes y ganancias)
-    @Column(name = "prod_costo_unitario", precision = 12, scale = 2)
-    private BigDecimal costoUnitario;
+    @Column(name = "prod_modelo_variante")
+    private String modeloVariante;
 
-    // Unidad explícita de medida (ej. "UNIDAD", "PAR", "KIT", "LITRO")
-    @Column(name = "prod_unidad_medida", nullable = false)
-    private String unidadMedida;
-
-    // Especificaciones técnicas o de compatibilidad (ej. "Voltaje: 12V, Conector: H4")
     @Column(name = "prod_caracteristicas", columnDefinition = "TEXT")
     private String caracteristicas;
 
+    @Column(name = "prod_unidad_medida", nullable = false)
+    private String unidadMedida;
+
+    @Column(name = "prod_costo_unitario", precision = 12, scale = 2)
+    private BigDecimal costoUnitario;
+
+    @Column(name = "prod_precio_venta", precision = 12, scale = 2, nullable = false)
+    private BigDecimal precioVenta;
+
     @Column(name = "prod_activo", nullable = false)
-    private Boolean activo = true;
+    private boolean activo = true;
 
     @Column(name = "prod_fecha_registro")
     private OffsetDateTime fechaRegistro;
 
     @Override
     public String toString() {
-        return "Producto [id=" + id + ", sku=" + sku + ", nombre=" + nombre + ", categoria=" + categoria
-                + ", precioVenta=" + precioVenta + ", unidadMedida=" + unidadMedida + "]";
+        return "Producto [id=" + id + ", codigo=" + codigo + ", nombre=" + nombre
+                + ", marca=" + marca + ", precioVenta=" + precioVenta + ", activo=" + activo + "]";
     }
 
     public UUID getId() {
@@ -89,12 +85,12 @@ public class Producto {
         this.businessId = businessId;
     }
 
-    public String getSku() {
-        return sku;
+    public String getCodigo() {
+        return codigo;
     }
 
-    public void setSku(String sku) {
-        this.sku = sku;
+    public void setCodigo(String codigo) {
+        this.codigo = codigo;
     }
 
     public String getNombre() {
@@ -121,28 +117,20 @@ public class Producto {
         this.descripcion = descripcion;
     }
 
-    public BigDecimal getPrecioVenta() {
-        return precioVenta;
+    public String getMarca() {
+        return marca;
     }
 
-    public void setPrecioVenta(BigDecimal precioVenta) {
-        this.precioVenta = precioVenta;
+    public void setMarca(String marca) {
+        this.marca = marca;
     }
 
-    public BigDecimal getCostoUnitario() {
-        return costoUnitario;
+    public String getModeloVariante() {
+        return modeloVariante;
     }
 
-    public void setCostoUnitario(BigDecimal costoUnitario) {
-        this.costoUnitario = costoUnitario;
-    }
-
-    public String getUnidadMedida() {
-        return unidadMedida;
-    }
-
-    public void setUnidadMedida(String unidadMedida) {
-        this.unidadMedida = unidadMedida;
+    public void setModeloVariante(String modeloVariante) {
+        this.modeloVariante = modeloVariante;
     }
 
     public String getCaracteristicas() {
@@ -153,11 +141,35 @@ public class Producto {
         this.caracteristicas = caracteristicas;
     }
 
-    public Boolean getActivo() {
+    public String getUnidadMedida() {
+        return unidadMedida;
+    }
+
+    public void setUnidadMedida(String unidadMedida) {
+        this.unidadMedida = unidadMedida;
+    }
+
+    public BigDecimal getCostoUnitario() {
+        return costoUnitario;
+    }
+
+    public void setCostoUnitario(BigDecimal costoUnitario) {
+        this.costoUnitario = costoUnitario;
+    }
+
+    public BigDecimal getPrecioVenta() {
+        return precioVenta;
+    }
+
+    public void setPrecioVenta(BigDecimal precioVenta) {
+        this.precioVenta = precioVenta;
+    }
+
+    public boolean isActivo() {
         return activo;
     }
 
-    public void setActivo(Boolean activo) {
+    public void setActivo(boolean activo) {
         this.activo = activo;
     }
 

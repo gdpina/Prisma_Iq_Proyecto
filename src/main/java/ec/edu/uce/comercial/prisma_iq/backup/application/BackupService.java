@@ -104,7 +104,7 @@ public class BackupService {
 
         if (respaldo.inventarios() != null) {
             for (Inventario i : respaldo.inventarios()) {
-                if (inventarioRepository.buscarPorSucursalYProducto(i.getBranchId(), i.getProductId()).isEmpty()) {
+                if (inventarioRepository.buscarPorProductoYSucursal(i.getProductId(), i.getBranchId()).isEmpty()) {
                     inventarioRepository.guardar(i);
                     invCount++;
                 }

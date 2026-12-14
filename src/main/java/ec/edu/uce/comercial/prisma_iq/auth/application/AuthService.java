@@ -2,9 +2,10 @@ package ec.edu.uce.comercial.prisma_iq.auth.application;
 
 import ec.edu.uce.comercial.prisma_iq.auth.application.dto.AuthResponseDto;
 import ec.edu.uce.comercial.prisma_iq.auth.application.dto.LoginRequestDto;
-import ec.edu.uce.comercial.prisma_iq.auth.application.dto.RegistroUsuarioDto;
+import ec.edu.uce.comercial.prisma_iq.auth.application.dto.RegistrarUsuarioDto;
 import ec.edu.uce.comercial.prisma_iq.auth.domain.model.Usuario;
 import ec.edu.uce.comercial.prisma_iq.auth.domain.repository.UsuarioRepository;
+import ec.edu.uce.comercial.prisma_iq.auth.infraestructure.security.JwtService;
 import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -19,54 +20,65 @@ public class AuthService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
-    public AuthService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    public AuthService(
+            UsuarioRepository usuarioRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     // Valida que no exista el usuario, encripta su contraseña y lo guarda en PostgreSQL
     @Transactional
-    public AuthResponseDto registrar(RegistroUsuarioDto dto) {
-        if (usuarioRepository.buscarPorUsernameActivo(dto.username()).isPresent()) {
+    public AuthResponseDto registrar(RegistrarUsuarioDto dto) {
+        String userClean = dto.username().trim();
+        if (usuarioRepository.existePorUsername(userClean)) {
             throw new IllegalArgumentException("El nombre de usuario ya existe");
         }
 
         Usuario usuario = new Usuario();
-        usuario.setUsername(dto.username());
-        usuario.setPasswordHash(passwordEncoder.encode(dto.password()));
-        usuario.setRol(dto.rol());
         usuario.setBusinessId(dto.businessId());
         usuario.setBranchId(dto.branchId());
+        usuario.setUsername(userClean);
+        usuario.setPasswordHash(passwordEncoder.encode(dto.password()));
+        usuario.setRol(dto.rol());
         usuario.setActivo(true);
         usuario.setFechaRegistro(OffsetDateTime.now(ZoneId.of("America/Guayaquil")));
 
         usuarioRepository.guardar(usuario);
 
+        String token = jwtService.generarToken(usuario);
         return new AuthResponseDto(
-                "Usuario registrado correctamente",
+                token,
+                "Bearer",
                 usuario.getId(),
-                usuario.getUsername(),
-                usuario.getRol().name(),
                 usuario.getBusinessId(),
-                usuario.getBranchId());
+                usuario.getBranchId(),
+                usuario.getUsername(),
+                usuario.getRol());
     }
 
     // Verifica las credenciales comparando la contraseña enviada con el hash guardado
     public AuthResponseDto login(LoginRequestDto dto) {
-        Usuario usuario = usuarioRepository.buscarPorUsernameActivo(dto.username())
+        Usuario usuario = usuarioRepository.buscarPorUsername(dto.username().trim())
                 .orElseThrow(() -> new IllegalArgumentException("Credenciales inválidas"));
 
-        if (!passwordEncoder.matches(dto.password(), usuario.getPasswordHash())) {
-            throw new IllegalArgumentException("Credenciales inválidas");
+        if (!Boolean.TRUE.equals(usuario.getActivo())
+                || !passwordEncoder.matches(dto.password(), usuario.getPasswordHash())) {
+            throw new IllegalArgumentException("Credenciales inválidas o usuario inactivo");
         }
 
+        String token = jwtService.generarToken(usuario);
         return new AuthResponseDto(
-                "Inicio de sesión exitoso",
+                token,
+                "Bearer",
                 usuario.getId(),
-                usuario.getUsername(),
-                usuario.getRol().name(),
                 usuario.getBusinessId(),
-                usuario.getBranchId());
+                usuario.getBranchId(),
+                usuario.getUsername(),
+                usuario.getRol());
     }
 }

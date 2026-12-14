@@ -1,6 +1,7 @@
 package ec.edu.uce.comercial.prisma_iq.inventory.infraestructure.persistence.repository;
 
 import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Inventario;
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Movimiento;
 import ec.edu.uce.comercial.prisma_iq.inventory.domain.repository.InventarioRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -29,22 +30,23 @@ public class InventarioRepositoryImpl implements InventarioRepository {
     }
 
     @Override
-    public Optional<Inventario> buscarPorSucursalYProducto(UUID branchId, UUID productId) {
-        List<Inventario> resultados = entityManager.createQuery(
-                "SELECT i FROM Inventario i WHERE i.branchId = :branchId AND i.productId = :productId",
-                Inventario.class)
-                .setParameter("branchId", branchId)
-                .setParameter("productId", productId)
-                .getResultList();
-        return resultados.isEmpty() ? Optional.empty() : Optional.of(resultados.get(0));
-    }
+public Optional<Inventario> buscarPorProductoYSucursal(UUID productId, UUID branchId) {
+    List<Inventario> resultados = entityManager.createQuery(
+            "SELECT i FROM Inventario i WHERE i.productId = :pid AND i.branchId = :bid",
+            Inventario.class)
+            .setParameter("pid", productId)
+            .setParameter("bid", branchId)
+            .getResultList();
+    return resultados.isEmpty() ? Optional.empty() : Optional.of(resultados.get(0));
+}
 
-    @Override
-    public List<Inventario> listarPorSucursal(UUID branchId) {
-        return entityManager.createQuery(
-                "SELECT i FROM Inventario i WHERE i.branchId = :branchId",
-                Inventario.class)
-                .setParameter("branchId", branchId)
-                .getResultList();
-    }
+
+@Override
+public List<Inventario> listarPorSucursal(UUID branchId) {
+    return entityManager.createQuery(
+            "SELECT i FROM Inventario i WHERE i.branchId = :bid",
+            Inventario.class)
+            .setParameter("bid", branchId)
+            .getResultList();
+}
 }

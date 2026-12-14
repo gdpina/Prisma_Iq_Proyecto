@@ -33,7 +33,7 @@ public class InventoryService {
         OffsetDateTime ahora = OffsetDateTime.now(ZoneId.of("America/Guayaquil"));
 
         Inventario inventario = inventarioRepository
-                .buscarPorSucursalYProducto(dto.branchId(), dto.productId())
+                .buscarPorProductoYSucursal(dto.productId(), dto.branchId())
                 .orElseGet(() -> {
                     Inventario nuevo = new Inventario();
                     nuevo.setBusinessId(dto.businessId());

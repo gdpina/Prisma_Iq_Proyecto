@@ -14,7 +14,7 @@ public interface InventarioRepository {
 
     void actualizar(Inventario inventario);
 
-    Optional<Inventario> buscarPorSucursalYProducto(UUID branchId, UUID productId);
-    
+    Optional<Inventario> buscarPorProductoYSucursal(UUID productId, UUID branchId);
+
     List<Inventario> listarPorSucursal(UUID branchId);
 }

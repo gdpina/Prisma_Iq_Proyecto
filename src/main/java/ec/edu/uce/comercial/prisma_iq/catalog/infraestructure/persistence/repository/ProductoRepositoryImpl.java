@@ -20,7 +20,11 @@ public class ProductoRepositoryImpl implements ProductoRepository {
 
     @Override
     public void guardar(Producto producto) {
-        entityManager.persist(producto);
+        if (producto.getId() == null) {
+            entityManager.persist(producto);
+        } else {
+            entityManager.merge(producto);
+        }
     }
 
     @Override
@@ -28,26 +32,25 @@ public class ProductoRepositoryImpl implements ProductoRepository {
         return Optional.ofNullable(entityManager.find(Producto.class, id));
     }
 
+    @Override
+    public Optional<Producto> buscarPorCodigo(UUID businessId, String codigo) {
+        return entityManager.createQuery(
+                "SELECT p FROM Producto p WHERE p.businessId = :businessId AND p.codigo = :codigo",
+                Producto.class)
+                .setParameter("businessId", businessId)
+                .setParameter("codigo", codigo)
+                .getResultStream()
+                .findFirst();
+    }
+
     // Lista todos los productos activos pertenecientes a un negocio específico
     @Override
     public List<Producto> listarPorNegocio(UUID businessId) {
         return entityManager.createQuery(
-                "SELECT p FROM Producto p WHERE p.businessId = :businessId AND p.activo = true ORDER BY p.nombre",
+                "SELECT p FROM Producto p WHERE p.businessId = :businessId ORDER BY p.nombre ASC",
                 Producto.class)
                 .setParameter("businessId", businessId)
                 .getResultList();
     }
 
-    // Búsqueda por nombre, SKU o categoría (útil para la caja y para el Asesor IA)
-    @Override
-    public List<Producto> buscarPorTexto(UUID businessId, String termino) {
-        String patron = "%" + termino.toLowerCase() + "%";
-        return entityManager.createQuery(
-                "SELECT p FROM Producto p WHERE p.businessId = :businessId AND p.activo = true " +
-                "AND (LOWER(p.nombre) LIKE :patron OR LOWER(p.sku) LIKE :patron OR LOWER(p.categoria) LIKE :patron)",
-                Producto.class)
-                .setParameter("businessId", businessId)
-                .setParameter("patron", patron)
-                .getResultList();
-    }
 }

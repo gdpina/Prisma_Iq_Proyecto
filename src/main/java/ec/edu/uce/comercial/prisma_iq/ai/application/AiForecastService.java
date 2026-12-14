@@ -6,76 +6,117 @@ import ec.edu.uce.comercial.prisma_iq.ai.application.dto.SolicitudFastApiPronost
 import ec.edu.uce.comercial.prisma_iq.ai.application.dto.VentaDiariaIaDto;
 import ec.edu.uce.comercial.prisma_iq.ai.domain.port.AiForecastClientPort;
 import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Inventario;
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Movimiento;
 import ec.edu.uce.comercial.prisma_iq.inventory.domain.repository.InventarioRepository;
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.repository.MovimientoRepository;
 import ec.edu.uce.comercial.prisma_iq.sales.domain.model.DetalleVenta;
 import ec.edu.uce.comercial.prisma_iq.sales.domain.model.EstadoVenta;
 import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
 import ec.edu.uce.comercial.prisma_iq.sales.domain.repository.VentaRepository;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 
-/**
- * Orquesta la recopilación de stock y ventas históricas desde PostgreSQL
- * y solicita el pronóstico al servicio de IA de Fabricio.
- */
 @Service
 public class AiForecastService {
 
     private final InventarioRepository inventarioRepository;
+    private final MovimientoRepository movimientoRepository;
     private final VentaRepository ventaRepository;
-    private final AiForecastClientPort aiForecastClient;
+    private final AiForecastClientPort aiForecastClientPort;
 
     public AiForecastService(
             InventarioRepository inventarioRepository,
+            MovimientoRepository movimientoRepository,
             VentaRepository ventaRepository,
-            AiForecastClientPort aiForecastClient) {
+            AiForecastClientPort aiForecastClientPort) {
         this.inventarioRepository = inventarioRepository;
+        this.movimientoRepository = movimientoRepository;
         this.ventaRepository = ventaRepository;
-        this.aiForecastClient = aiForecastClient;
+        this.aiForecastClientPort = aiForecastClientPort;
     }
 
-    public RespuestaPronosticoDto obtenerPronostico(PedirPronosticoPublicoDto req) {
-        // 1. Obtener stock actual y mínimo del producto en la sucursal
-        Inventario inv = inventarioRepository
-                .buscarPorSucursalYProducto(req.branchId(), req.productId())
-                .orElseThrow(() -> new IllegalArgumentException("El producto no tiene inventario en esta sucursal"));
+    public RespuestaPronosticoDto obtenerPronostico(PedirPronosticoPublicoDto dto) {
+        return generarPronostico(dto.businessId(), dto.branchId(), dto.productId(), dto.horizonDays());
+    }
 
-        // 2. Agrupar ventas históricas COMPLETADAS por fecha comercial (excluyendo ANULADAS)
-        Map<LocalDate, Integer> ventasPorDia = new TreeMap<>();
-        List<Venta> ventasSucursal = ventaRepository.listarPorSucursal(req.branchId());
+    public RespuestaPronosticoDto generarPronostico(PedirPronosticoPublicoDto dto) {
+        return generarPronostico(dto.businessId(), dto.branchId(), dto.productId(), dto.horizonDays());
+    }
 
-        for (Venta venta : ventasSucursal) {
-            if (venta.getEstado() != EstadoVenta.COMPLETADA) continue;
+    public RespuestaPronosticoDto generarPronostico(
+            UUID businessId, UUID branchId, UUID productId, int horizonDays) {
 
-            LocalDate fechaVenta = venta.getFechaHora().toLocalDate();
-            List<DetalleVenta> detalles = ventaRepository.listarDetallesPorVenta(venta.getId());
+        ZoneId zonaEcuador = ZoneId.of("America/Guayaquil");
+        LocalDate hoy = LocalDate.now(zonaEcuador);
+        LocalDate inicioVentana = hoy.minusDays(29);
 
+        Inventario inv = inventarioRepository.buscarPorProductoYSucursal(productId, branchId)
+                .orElse(null);
+        int stockActual = inv != null ? inv.getStockActual() : 0;
+        int stockMinimo = inv != null ? inv.getStockMinimo() : 5;
+
+        // 1. Agrupar ventas COMPLETADAS (excluyendo ANULADAS)
+        List<Venta> ventasSucursal = ventaRepository.listarPorSucursal(branchId);
+        Map<LocalDate, Integer> ventasPorDia = new HashMap<>();
+
+        for (Venta v : ventasSucursal) {
+            if (v.getEstado() != EstadoVenta.COMPLETADA || !v.getBusinessId().equals(businessId)) {
+                continue;
+            }
+            LocalDate fechaVenta = v.getFechaHora().atZoneSameInstant(zonaEcuador).toLocalDate();
+            if (fechaVenta.isBefore(inicioVentana) || fechaVenta.isAfter(hoy)) {
+                continue;
+            }
+            List<DetalleVenta> detalles = ventaRepository.listarDetallesPorVenta(v.getId());
             for (DetalleVenta det : detalles) {
-                if (det.getProductId().equals(req.productId())) {
+                if (det.getProductId().equals(productId)) {
                     ventasPorDia.merge(fechaVenta, det.getCantidad(), Integer::sum);
                 }
             }
         }
 
-        // 3. Transformar el historial al formato diario que espera FastAPI
-        boolean sinStockActual = inv.getStockActual() <= 0;
-        List<VentaDiariaIaDto> historialDiario = ventasPorDia.entrySet().stream()
-                .map(entry -> new VentaDiariaIaDto(entry.getKey(), entry.getValue(), sinStockActual))
+        // 2. Reconstruir stock al cierre de cada día retrocediendo desde stockActual
+        List<Movimiento> movimientos = movimientoRepository.listarPorSucursal(branchId).stream()
+                .filter(m -> m.getProductId().equals(productId))
+                .sorted(Comparator.comparing(Movimiento::getFecha).reversed())
                 .toList();
 
-        // 4. Armar el contrato JSON y enviarlo a FastAPI
-        SolicitudFastApiPronosticoDto payload = new SolicitudFastApiPronosticoDto(
-                req.businessId(),
-                req.branchId(),
-                req.productId(),
-                req.horizonDays(),
-                inv.getStockActual(),
-                inv.getStockMinimo(),
-                historialDiario);
+        Map<LocalDate, Integer> deltaNetoPorDia = new HashMap<>();
+        for (Movimiento mov : movimientos) {
+            LocalDate fechaMov = mov.getFecha().atZoneSameInstant(zonaEcuador).toLocalDate();
+            int signo = switch (mov.getTipo()) {
+                case ENTRADA, DEVOLUCION -> mov.getCantidad();
+                case VENTA, AJUSTE -> -mov.getCantidad();
+            };
+            deltaNetoPorDia.merge(fechaMov, signo, Integer::sum);
+        }
 
-        return aiForecastClient.predecirDemanda(payload);
+        Map<LocalDate, Integer> stockCierrePorDia = new HashMap<>();
+        int stockCursor = stockActual;
+        for (LocalDate d = hoy; !d.isBefore(inicioVentana); d = d.minusDays(1)) {
+            stockCierrePorDia.put(d, Math.max(0, stockCursor));
+            stockCursor -= deltaNetoPorDia.getOrDefault(d, 0);
+        }
+
+        // 3. Serie diaria continua con distinción real entre 0 ventas y quiebre de stock
+        List<VentaDiariaIaDto> dailySales = new ArrayList<>();
+        for (LocalDate d = inicioVentana; !d.isAfter(hoy); d = d.plusDays(1)) {
+            int qty = ventasPorDia.getOrDefault(d, 0);
+            int stockFinDia = stockCierrePorDia.getOrDefault(d, stockActual);
+            boolean huboStockout = (stockFinDia <= 0);
+            dailySales.add(new VentaDiariaIaDto(d, qty, huboStockout));
+        }
+
+        SolicitudFastApiPronosticoDto request = new SolicitudFastApiPronosticoDto(
+                businessId, branchId, productId, horizonDays, stockActual, stockMinimo, dailySales);
+
+        return aiForecastClientPort.predecirDemanda(request);
     }
 }

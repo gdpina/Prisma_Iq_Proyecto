@@ -4,8 +4,6 @@ import ec.edu.uce.comercial.prisma_iq.auth.domain.model.Usuario;
 import ec.edu.uce.comercial.prisma_iq.auth.domain.repository.UsuarioRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.TypedQuery;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
@@ -23,7 +21,11 @@ public class UsuarioRepositoryImpl implements UsuarioRepository {
     // Inserta un nuevo registro de usuario en la base de datos
     @Override
     public void guardar(Usuario usuario) {
-        entityManager.persist(usuario);
+        if (usuario.getId() == null) {
+            entityManager.persist(usuario);
+        } else {
+            entityManager.merge(usuario);
+        }
     }
 
     // Busca un usuario por su llave primaria UUID
@@ -34,12 +36,20 @@ public class UsuarioRepositoryImpl implements UsuarioRepository {
 
     // Consulta JPQL que verifica si existe un usuario activo con ese nombre
     @Override
-    public Optional<Usuario> buscarPorUsernameActivo(String username) {
-        TypedQuery<Usuario> query = entityManager.createQuery(
-                "SELECT u FROM Usuario u WHERE u.username = :username AND u.activo = true",
-                Usuario.class);
-        query.setParameter("username", username);
-        List<Usuario> resultados = query.getResultList();
-        return resultados.isEmpty() ? Optional.empty() : Optional.of(resultados.get(0));
+    public Optional<Usuario> buscarPorUsername(String username) {
+        return entityManager.createQuery(
+                "SELECT u FROM Usuario u WHERE u.username = :username", Usuario.class)
+                .setParameter("username", username)
+                .getResultStream()
+                .findFirst();
+    }
+
+    @Override
+    public boolean existePorUsername(String username) {
+        Long count = entityManager.createQuery(
+                "SELECT COUNT(u) FROM Usuario u WHERE u.username = :username", Long.class)
+                .setParameter("username", username)
+                .getSingleResult();
+        return count != null && count > 0;
     }
 }

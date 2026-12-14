@@ -9,12 +9,8 @@ import java.util.UUID;
  * Puerto del dominio para gestionar la persistencia de productos del catálogo.
  */
 public interface ProductoRepository {
-
     void guardar(Producto producto);
-
     Optional<Producto> buscarPorId(UUID id);
-
+    Optional<Producto> buscarPorCodigo(UUID businessId, String codigo);
     List<Producto> listarPorNegocio(UUID businessId);
-    
-    List<Producto> buscarPorTexto(UUID businessId, String termino);
 }

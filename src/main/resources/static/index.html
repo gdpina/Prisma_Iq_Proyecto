@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRISMAIQ · Plataforma de Inteligencia Comercial</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    .auth-overlay {
+      position: fixed; inset: 0; background: rgba(6, 9, 20, 0.88);
+      backdrop-filter: blur(8px); z-index: 100; display: flex;
+      align-items: center; justify-content: center; padding: 1rem;
+    }
+    .auth-overlay.hidden { display: none; }
+    .auth-box {
+      width: 100%; max-width: 440px;
+      background: linear-gradient(180deg, #131a38 0%, #0d1226 100%);
+      border: 1px solid var(--border-bright); border-radius: 1rem; padding: 1.6rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    .auth-tabs { display: flex; gap: 0.5rem; margin: 1rem 0 1.2rem; }
+    .auth-tab {
+      flex: 1; padding: 0.55rem; border-radius: 0.55rem; border: 1px solid var(--border);
+      background: #0a0e1f; color: var(--text-muted); font-weight: 600; cursor: pointer;
+    }
+    .auth-tab.active {
+      background: linear-gradient(90deg, #4f46e5, #7c3aed); color: #fff; border-color: transparent;
+    }
+  </style>
+</head>
+<body>
+  <!-- MODAL DE AUTENTICACIÓN JWT -->
+  <div id="auth-modal" class="auth-overlay">
+    <div class="auth-box">
+      <div class="brand" style="padding:0;">
+        <img src="/icons/icon-192.png" alt="PRISMAIQ">
+        <div>
+          <div class="brand-title">PRISMAIQ</div>
+          <span class="brand-sub">Acceso Seguro por Roles</span>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" id="tab-login" class="auth-tab active">Iniciar Sesión</button>
+        <button type="button" id="tab-registro" class="auth-tab">Registrar Usuario</button>
+      </div>
+
+      <!-- FORMULARIO LOGIN -->
+      <div id="panel-login">
+        <div style="margin-bottom:0.85rem;">
+          <label>Usuario</label>
+          <input id="login-username" placeholder="Ej. admin_prisma">
+        </div>
+        <div style="margin-bottom:1.1rem;">
+          <label>Contraseña</label>
+          <input id="login-password" type="password" placeholder="••••••••">
+        </div>
+        <button type="button" id="btn-login" class="btn btn-primary" style="width:100%;">Ingresar al Sistema</button>
+      </div>
+
+      <!-- FORMULARIO REGISTRO -->
+      <div id="panel-registro" style="display:none;">
+        <div style="margin-bottom:0.75rem;">
+          <label>Usuario</label>
+          <input id="reg-username" placeholder="Ej. gabriel_admin">
+        </div>
+        <div style="margin-bottom:0.75rem;">
+          <label>Contraseña (mínimo 6 caracteres)</label>
+          <input id="reg-password" type="password" placeholder="••••••••">
+        </div>
+        <div style="margin-bottom:0.75rem;">
+          <label>Rol Operativo</label>
+          <select id="reg-rol">
+            <option value="ADMIN">ADMIN (Control total y respaldos)</option>
+            <option value="VENDEDOR">VENDEDOR (Caja, inventario e IA)</option>
+            <option value="CONSULTA">CONSULTA (Solo lectura remota)</option>
+          </select>
+        </div>
+        <div style="margin-bottom:0.75rem;">
+          <label>Business ID (UUID del negocio)</label>
+          <input id="reg-business-id" placeholder="Pega el UUID o créalo abajo">
+        </div>
+        <div style="margin-bottom:0.95rem;">
+          <label>Branch ID (UUID de la sucursal)</label>
+          <input id="reg-branch-id" placeholder="UUID de la sucursal">
+        </div>
+        <button type="button" id="btn-registrar-usuario" class="btn btn-primary" style="width:100%;">Crear Cuenta e Ingresar</button>
+        <button type="button" id="btn-ir-crear-negocio" class="btn" style="width:100%;margin-top:0.55rem;font-size:0.78rem;">
+          ¿Aún no tienes negocio? Crear uno primero
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARRA LATERAL -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <img src="/icons/icon-192.png" alt="PRISMAIQ">
+        <div>
+          <div class="brand-title">PRISMAIQ</div>
+          <span class="brand-sub">Inteligencia Comercial</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button type="button" class="nav-item active" data-view="view-inicio">🏠 Inicio</button>
+        <button type="button" class="nav-item" data-view="view-inventario">📦 Inventario</button>
+        <button type="button" class="nav-item" data-view="view-ventas">🛒 Ventas (Caja)</button>
+        <button type="button" class="nav-item" data-view="view-productos">🏷️ Productos</button>
+        <button type="button" class="nav-item" data-view="view-ia">📈 Predicciones (IA)</button>
+        <button type="button" class="nav-item" data-view="view-chat">🤖 IA Asistente</button>
+        <button type="button" class="nav-item" data-view="view-config">⚙️ Configuración</button>
+      </nav>
+    </div>
+
+    <div class="sidebar-glow">
+      <strong>Modo Offline-First</strong>
+      <span>IndexedDB + PostgreSQL Sync</span>
+    </div>
+  </aside>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="search-box">
+        <input id="global-search" placeholder="Buscar producto, venta o informe...">
+        <span class="kbd-tag">Ctrl + K</span>
+      </div>
+      <div class="topbar-right">
+        <span id="cola-badge" class="pill pill-queue">Cola offline: 0</span>
+        <span id="red-badge" class="pill pill-online">En línea</span>
+        <div class="user-chip">
+          <div id="user-avatar" class="avatar">GP</div>
+          <div style="font-size:0.8rem;line-height:1.15;">
+            <strong id="user-display-name">Invitado</strong><br>
+            <span id="user-display-role" style="color:var(--text-muted);font-size:0.72rem;">Sin sesión</span>
+          </div>
+        </div>
+        <button type="button" id="btn-auth-action" class="btn" style="padding:0.38rem 0.75rem;font-size:0.78rem;">Iniciar Sesión</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- VISTA 1: INICIO -->
+      <section id="view-inicio" class="view-section active">
+        <div class="view-header">
+          <div>
+            <h1>📊 Plataforma de Inteligencia Comercial</h1>
+            <p>Resumen ejecutivo en tiempo real, evolución de ventas y alertas operativas</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="btn-refresh-kpi" class="btn btn-primary">↻ Actualizar datos</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-icon icon-blue">💰</div>
+            <div class="kpi-data">
+              <span>Ventas totales</span>
+              <h2 id="kpi-ingresos">$ 0.00</h2>
+              <div class="kpi-sub">▲ Ingresos confirmados</div>
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-violet">
+            <div class="kpi-icon icon-violet">🧾</div>
+            <div class="kpi-data">
+              <span>Operaciones confirmadas</span>
+              <h2 id="kpi-ventas-count">0</h2>
+              <div class="kpi-sub">▲ Sincronizadas en nube</div>
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-cyan">
+            <div class="kpi-icon icon-blue">✨</div>
+            <div class="kpi-data">
+              <span>Catálogo activo</span>
+              <h2 id="kpi-productos-count">0</h2>
+              <div class="kpi-sub muted">Productos registrados</div>
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-magenta">
+            <div class="kpi-icon icon-violet">⚠️</div>
+            <div class="kpi-data">
+              <span>Alertas de stock</span>
+              <h2 id="kpi-stock-bajo">0</h2>
+              <div class="kpi-sub warn">Requieren atención</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2-1">
+          <div class="card">
+            <div class="card-title">📈 Evolución de Ventas</div>
+            <p class="card-desc">Comportamiento de ingresos y tendencia de operaciones confirmadas</p>
+            <svg viewBox="0 0 600 190" style="width:100%;height:190px;">
+              <defs>
+                <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#6366f1"/>
+                  <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.35"/>
+                </linearGradient>
+              </defs>
+              <line x1="30" y1="160" x2="580" y2="160" stroke="#1e294b" stroke-width="1"/>
+              <rect x="65" y="105" width="38" height="55" rx="6" fill="url(#barGrad)"/>
+              <rect x="150" y="90" width="38" height="70" rx="6" fill="url(#barGrad)"/>
+              <rect x="235" y="95" width="38" height="65" rx="6" fill="url(#barGrad)"/>
+              <rect x="320" y="65" width="38" height="95" rx="6" fill="url(#barGrad)"/>
+              <rect x="405" y="55" width="38" height="105" rx="6" fill="url(#barGrad)"/>
+              <rect x="490" y="32" width="38" height="128" rx="6" fill="url(#barGrad)"/>
+              <polyline fill="none" stroke="#38bdf8" stroke-width="3" points="84,100 169,85 254,88 339,58 424,48 509,26"/>
+              <circle cx="84" cy="100" r="4" fill="#fff" stroke="#38bdf8" stroke-width="2"/>
+              <circle cx="169" cy="85" r="4" fill="#fff" stroke="#38bdf8" stroke-width="2"/>
+              <circle cx="254" cy="88" r="4" fill="#fff" stroke="#38bdf8" stroke-width="2"/>
+              <circle cx="339" cy="58" r="4" fill="#fff" stroke="#38bdf8" stroke-width="2"/>
+              <circle cx="424" cy="48" r="4" fill="#fff" stroke="#38bdf8" stroke-width="2"/>
+              <circle cx="509" cy="26" r="5" fill="#fff" stroke="#a855f7" stroke-width="2.5"/>
+            </svg>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🧠 Análisis con Inteligencia Artificial</div>
+            <p class="card-desc">Hallazgos y sugerencias automáticas para tu negocio</p>
+            <div class="insight-item">
+              <div class="insight-badge" style="background:rgba(16,185,129,0.2);color:#34d399;">↗</div>
+              <div>
+                <strong style="font-size:0.86rem;">Operación Offline Lista</strong>
+                <div style="font-size:0.78rem;color:var(--text-muted);">Las ventas locales se sincronizan sin duplicados mediante UUID.</div>
+              </div>
+            </div>
+            <div class="insight-item">
+              <div class="insight-badge" style="background:rgba(56,189,248,0.2);color:#38bdf8;">📦</div>
+              <div>
+                <strong style="font-size:0.86rem;">Control de Stock Mínimo</strong>
+                <div style="font-size:0.78rem;color:var(--text-muted);">Revisa el panel de Inventario para reponer productos críticos.</div>
+              </div>
+            </div>
+            <div class="insight-item">
+              <div class="insight-badge" style="background:rgba(168,85,247,0.2);color:#c084fc;">🎯</div>
+              <div>
+                <strong style="font-size:0.86rem;">Última sincronización</strong>
+                <div id="kpi-sync-time" style="font-size:0.78rem;color:#c4b5fd;">Pendiente de consulta</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🧾 Últimas Ventas Confirmadas</div>
+          <p class="card-desc">Historial sincronizado desde la caja principal</p>
+          <table>
+            <thead>
+              <tr><th>ID Venta (UUID)</th><th>Fecha y Hora</th><th>Canal</th><th>Estado</th><th>Total (USD)</th></tr>
+            </thead>
+            <tbody id="tabla-ultimas-ventas">
+              <tr><td colspan="5" style="color:var(--text-muted);">Inicia sesión y presiona Actualizar datos.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VISTA 2: INVENTARIO -->
+      <section id="view-inventario" class="view-section">
+        <div class="view-header">
+          <div>
+            <h1>📦 Control de Inventario</h1>
+            <p>Existencias actuales por sucursal, stock mínimo y registro de movimientos</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="btn-cargar-inventario" class="btn btn-primary">↻ Consultar Stock</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-icon icon-blue">📋</div>
+            <div class="kpi-data">
+              <span>Artículos en Sucursal</span>
+              <h2 id="inv-kpi-total">0</h2>
+              <div class="kpi-sub">Con registro físico</div>
+            </div>
+          </div>
+          <div class="kpi-card kpi-magenta">
+            <div class="kpi-icon icon-violet">🚨</div>
+            <div class="kpi-data">
+              <span>Bajo Stock Mínimo</span>
+              <h2 id="inv-kpi-bajo">0</h2>
+              <div class="kpi-sub warn">Prioridad de compra</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">➕ Registrar Entrada, Ajuste o Devolución</div>
+          <p class="card-desc">Cada movimiento queda auditado con fecha y hora exacta</p>
+          <div class="form-grid">
+            <div><label>Product ID (UUID)</label><input id="inv-product-id" placeholder="Pega el UUID del producto"></div>
+            <div>
+              <label>Tipo de Movimiento</label>
+              <select id="inv-tipo">
+                <option value="ENTRADA">ENTRADA (Compra / Inicial)</option>
+                <option value="AJUSTE">AJUSTE (Merma / Conteo)</option>
+                <option value="DEVOLUCION">DEVOLUCION (Cliente)</option>
+              </select>
+            </div>
+            <div><label>Cantidad</label><input id="inv-cantidad" type="number" value="25" min="1"></div>
+            <div><label>Stock Mínimo Alerta</label><input id="inv-minimo" type="number" value="5" min="0"></div>
+          </div>
+          <button type="button" id="btn-registrar-movimiento" class="btn btn-primary">Guardar Movimiento</button>
+          <pre id="out-inventario">Listo para actualizar existencias...</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📊 Existencias Actuales en Sucursal</div>
+          <table>
+            <thead><tr><th>Product ID</th><th>Stock Actual</th><th>Stock Mínimo</th><th>Estado</th><th>Última Actualización</th></tr></thead>
+            <tbody id="tabla-inventario"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VISTA 3: VENTAS -->
+      <section id="view-ventas" class="view-section">
+        <div class="view-header">
+          <div>
+            <h1>🛒 Punto de Venta (Caja Offline-First)</h1>
+            <p>Opera sin interrupciones con o sin internet; respaldo automático en IndexedDB</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="btn-forzar-sync" class="btn btn-primary">☁️ Sincronizar Cola Ahora</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Nueva Venta Rápida</div>
+          <p class="card-desc">Se asigna un UUID único en el navegador antes de enviar al servidor</p>
+          <div class="form-grid">
+            <div><label>Product ID (UUID)</label><input id="venta-product-id" placeholder="UUID del producto a vender"></div>
+            <div><label>Cantidad</label><input id="venta-cantidad" type="number" value="1" min="1"></div>
+            <div><label>Precio Unitario (USD)</label><input id="venta-precio" type="number" step="0.01" value="15.00"></div>
+          </div>
+          <button type="button" id="btn-registrar-venta" class="btn btn-primary">✓ Confirmar Venta</button>
+          <pre id="out-caja">Esperando registro en caja...</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📎 Adjuntar Evidencia Comercial a Venta</div>
+          <p class="card-desc">Vincula comprobantes de transferencia, guías o notas de respaldo a un saleId</p>
+          <div class="form-grid">
+            <div><label>Sale ID (UUID de la Venta)</label><input id="evidencia-sale-id" placeholder="UUID de la venta"></div>
+            <div>
+              <label>Tipo de Evidencia</label>
+              <select id="evidencia-tipo">
+                <option value="COMPROBANTE_TRANSFERENCIA">Comprobante de Transferencia</option>
+                <option value="GUIA_REMISION">Guía de Remisión</option>
+                <option value="NOTA_CREDITO">Nota de Crédito / Devolución</option>
+                <option value="OTRO">Otro Respaldo</option>
+              </select>
+            </div>
+            <div><label>Descripción / Referencia</label><input id="evidencia-descripcion" placeholder="Ej. Transferencia Banco Pichincha #4821"></div>
+            <div><label>URL o Ruta de Archivo (Opcional)</label><input id="evidencia-url" placeholder="Ej. /uploads/comprobante-4821.pdf"></div>
+          </div>
+          <button type="button" id="btn-guardar-evidencia" class="btn btn-primary">Guardar Evidencia</button>
+          <pre id="evidencia-feedback">Listo para adjuntar respaldos...</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-title">↩️ Anular Venta (Reintegro Automático al Kardex)</div>
+          <p class="card-desc">Marca la venta como ANULADA sin borrar el registro y devuelve las unidades al stock</p>
+          <div class="form-grid">
+            <div><label>Sale ID (UUID a anular)</label><input id="anular-sale-id" placeholder="UUID de la venta a anular"></div>
+            <div><label>Motivo de Anulación</label><input id="anular-motivo" placeholder="Ej. Error de cobro / Devolución del cliente"></div>
+          </div>
+          <button type="button" id="btn-anular-venta" class="btn" style="background:#dc2626;color:#fff;border-color:transparent;">Anular Venta y Reintegrar Stock</button>
+          <pre id="anular-feedback">Esperando solicitud de anulación...</pre>
+        </div>
+      </section>
+
+      <!-- VISTA 4: PRODUCTOS (12 COLUMNAS + IMPORTADOR CSV) -->
+      <section id="view-productos" class="view-section">
+        <div class="view-header">
+          <div>
+            <h1>🏷️ Catálogo de Productos</h1>
+            <p>Estructura unificada con código, marca, modelo/variante, costos, precios y stock inicial</p>
+          </div>
+          <div class="header-actions">
+            <input type="file" id="csv-productos-file" accept=".csv" style="display:none;">
+            <button type="button" id="btn-importar-csv" class="btn">📥 Importar CSV (Excel)</button>
+            <button type="button" id="btn-listar-productos" class="btn btn-primary">↻ Actualizar Catálogo</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">+ Nuevo Producto</div>
+          <p class="card-desc">Registra un artículo individual o importa la plantilla CSV completa</p>
+          <div class="form-grid">
+            <div><label>Código</label><input id="prod-codigo" placeholder="Ej. ARG-REM-01"></div>
+            <div><label>Producto</label><input id="prod-nombre" placeholder="Ej. Argolla de remolque deportiva"></div>
+            <div><label>Categoría</label><input id="prod-categoria" placeholder="Accesorios exteriores"></div>
+            <div><label>Marca</label><input id="prod-marca" placeholder="Ej. Sparco / Genérica"></div>
+            <div><label>Modelo / Variante</label><input id="prod-modelo" placeholder="Aluminio Rojo Universal"></div>
+            <div><label>Unidad</label><input id="prod-unidad" value="UNIDAD"></div>
+            <div><label>Costo Compra ($)</label><input id="prod-costo" type="number" step="0.01" value="12.00"></div>
+            <div><label>Precio Venta ($)</label><input id="prod-precio" type="number" step="0.01" value="22.50"></div>
+            <div><label>Stock Actual (Inicial)</label><input id="prod-stock-ini" type="number" value="10" min="0"></div>
+            <div><label>Stock Mínimo</label><input id="prod-stock-min" type="number" value="3" min="0"></div>
+            <div>
+              <label>Estado</label>
+              <select id="prod-estado">
+                <option value="true">Activo</option>
+                <option value="false">Inactivo</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-bottom:1rem;">
+            <label>Descripción / Uso (Clave para el Asesor IA)</label>
+            <input id="prod-desc" placeholder="Ej. Argolla metálica utilizada como punto de sujeción para remolque o recuperación del vehículo...">
+          </div>
+          <button type="button" id="btn-crear-producto" class="btn btn-primary">Guardar Producto</button>
+        </div>
+
+        <div class="card" style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th>Descripción / Uso</th>
+                <th>Marca</th>
+                <th>Modelo / Variante</th>
+                <th>Unidad</th>
+                <th>Costo ($)</th>
+                <th>Precio ($)</th>
+                <th>Estado</th>
+                <th>Product ID (UUID)</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-productos"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VISTA 5: PREDICCIONES IA -->
+      <section id="view-ia" class="view-section">
+        <div class="view-header">
+          <div>
+            <h1>✨ Predicciones</h1>
+            <p>Pronósticos de ventas y compra sugerida generados con Inteligencia Artificial</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="btn-pedir-pronostico" class="btn btn-primary">✨ Generar predicción</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-icon icon-blue">📊</div>
+            <div class="kpi-data">
+              <span>Demanda estimada</span>
+              <h2 id="ia-kpi-unidades">--</h2>
+              <div class="kpi-sub">Unidades proyectadas</div>
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-cyan">
+            <div class="kpi-icon icon-blue">🛒</div>
+            <div class="kpi-data">
+              <span>Compra sugerida</span>
+              <h2 id="ia-kpi-compra">--</h2>
+              <div class="kpi-sub">Reposición recomendada</div>
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-violet">
+            <div class="kpi-icon icon-violet">📅</div>
+            <div class="kpi-data">
+              <span>Horizonte evaluado</span>
+              <h2 id="ia-kpi-dias">7 días</h2>
+              <div class="kpi-sub muted">Ventana de proyección</div>
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-magenta">
+            <div class="kpi-icon icon-violet">🤖</div>
+            <div class="kpi-data">
+              <span>Estado del modelo</span>
+              <h2 id="ia-kpi-estado" style="font-size:1.1rem;">Listo</h2>
+              <div id="ia-kpi-version" class="kpi-sub">FastAPI / Uvicorn</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="form-grid">
+            <div><label>Product ID a proyectar (UUID)</label><input id="ia-product-id" placeholder="Pega el UUID del producto"></div>
+            <div><label>Horizonte de proyección (días)</label><input id="ia-dias" type="number" value="7" min="1" max="90"></div>
+          </div>
+        </div>
+
+        <div class="grid-2-1">
+          <div class="card">
+            <div class="card-title">📈 Ventas: reales vs. predichas</div>
+            <p class="card-desc">Comparación histórica y proyección del horizonte seleccionado</p>
+            <svg viewBox="0 0 600 185" style="width:100%;height:185px;">
+              <line x1="30" y1="155" x2="580" y2="155" stroke="#1e294b" stroke-width="1"/>
+              <polyline fill="none" stroke="#3b82f6" stroke-width="3" points="40,135 120,115 200,122 280,95 360,88"/>
+              <polyline fill="none" stroke="#c084fc" stroke-width="3" stroke-dasharray="6,5" points="360,88 430,68 500,50 565,30"/>
+              <circle cx="360" cy="88" r="5" fill="#38bdf8"/>
+              <circle cx="565" cy="30" r="6" fill="#a855f7" stroke="#fff" stroke-width="2"/>
+            </svg>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🎯 Diagnóstico del Modelo IA</div>
+            <p class="card-desc">Explicabilidad y recomendación de abastecimiento</p>
+            <div id="ia-explicacion-box" class="insight-item">
+              <div class="insight-badge" style="background:rgba(16,185,129,0.2);color:#34d399;">✓</div>
+              <div>
+                <strong>Esperando consulta</strong>
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.25rem;">
+                  Ingresa un Product ID y presiona "Generar predicción" para consultar al motor de IA.
+                </div>
+              </div>
+            </div>
+            <pre id="out-ia">{ "status": "waiting" }</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 6: IA ASISTENTE -->
+      <section id="view-chat" class="view-section">
+        <div class="view-header">
+          <div>
+            <h1>🤖 IA Asistente Comercial</h1>
+            <p>Recomendaciones basadas exclusivamente en catálogo y existencias verificables</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="form-grid">
+            <div>
+              <label>Canal de Consulta</label>
+              <select id="chat-canal">
+                <option value="staff">Staff (Vendedor / Propietario)</option>
+                <option value="public">Público (Cliente en tienda)</option>
+              </select>
+            </div>
+          </div>
+          <label>Escribe tu consulta</label>
+          <textarea id="chat-pregunta" rows="3" placeholder="Ej. ¿Qué luces LED compatibles tienes disponibles y a qué precio?"></textarea>
+          <br><br>
+          <button type="button" id="btn-enviar-chat" class="btn btn-primary">✨ Consultar al Asistente</button>
+          <pre id="out-chat">El asistente citará las fuentes del catálogo y alertará si no hay evidencia suficiente...</pre>
+        </div>
+      </section>
+
+      <!-- VISTA 7: CONFIGURACIÓN Y RESPALDOS -->
+      <section id="view-config" class="view-section">
+        <div class="view-header">
+          <div>
+            <h1>⚙️ Configuración de Negocio y Respaldos</h1>
+            <p>Contexto activo de la sucursal y exportación comercial JSON (Solo ADMIN)</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">1. Crear Nuevo Negocio y Sucursal Matriz</div>
+          <p class="card-desc">Si es la primera vez que usas el sistema, genera aquí tus UUIDs iniciales</p>
+          <div class="form-grid">
+            <div><label>Nombre del Negocio</label><input id="cfg-neg-nombre" placeholder="Ej. Autolujos Prisma Quito"></div>
+            <div><label>Actividad Económica</label><input id="cfg-neg-actividad" placeholder="Accesorios automotrices"></div>
+            <div><label>Ubicación</label><input id="cfg-neg-ubicacion" placeholder="Quito, Ecuador"></div>
+            <div><label>Nombre Sucursal Matriz</label><input id="cfg-suc-nombre" value="Matriz Principal"></div>
+          </div>
+          <button type="button" id="btn-crear-negocio" class="btn btn-primary">+ Crear Negocio y Asignar IDs</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">2. Contexto Activo en este Dispositivo</div>
+          <p class="card-desc">Estos identificadores aíslan los datos de tu empresa en cada consulta</p>
+          <div class="form-grid">
+            <div><label>Business ID (UUID)</label><input id="ctx-business-id" placeholder="UUID del Negocio"></div>
+            <div><label>Branch ID (UUID)</label><input id="ctx-branch-id" placeholder="UUID de la Sucursal"></div>
+          </div>
+          <button type="button" id="btn-guardar-ctx" class="btn btn-primary">Guardar Contexto</button>
+          <button type="button" id="btn-exportar-respaldo" class="btn">↓ Exportar Respaldo JSON</button>
+          <pre id="out-config">Esperando acción...</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/js/db-offline.js?v=3"></script>
+  <script src="/js/sync-manager.js?v=3"></script>
+  <script src="/js/app.js?v=3"></script>
+</body>
+</html>

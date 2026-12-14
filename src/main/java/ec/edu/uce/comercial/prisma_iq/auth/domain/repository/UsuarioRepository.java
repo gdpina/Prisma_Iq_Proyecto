@@ -10,8 +10,7 @@ import java.util.UUID;
  */
 public interface UsuarioRepository {
     void guardar(Usuario usuario);
-
+    Optional<Usuario> buscarPorUsername(String username);
     Optional<Usuario> buscarPorId(UUID id);
-
-    Optional<Usuario> buscarPorUsernameActivo(String username);
+    boolean existePorUsername(String username);
 }

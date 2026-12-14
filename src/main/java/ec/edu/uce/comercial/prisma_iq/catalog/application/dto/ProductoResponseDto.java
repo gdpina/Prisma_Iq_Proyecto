@@ -8,13 +8,15 @@ import java.util.UUID;
  */
 public record ProductoResponseDto(
     UUID productId,
-    UUID businessId,
-    String sku,
+    String codigo,
     String nombre,
     String categoria,
     String descripcion,
-    BigDecimal precioVenta,
-    BigDecimal costoUnitario,
+    String marca,
+    String modeloVariante,
+    String caracteristicas,
     String unidadMedida,
-    String caracteristicas
+    BigDecimal costoUnitario,
+    BigDecimal precioVenta,
+    boolean activo
 ) {}

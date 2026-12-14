@@ -4,69 +4,81 @@ import ec.edu.uce.comercial.prisma_iq.catalog.application.dto.CrearProductoDto;
 import ec.edu.uce.comercial.prisma_iq.catalog.application.dto.ProductoResponseDto;
 import ec.edu.uce.comercial.prisma_iq.catalog.domain.model.Producto;
 import ec.edu.uce.comercial.prisma_iq.catalog.domain.repository.ProductoRepository;
+import ec.edu.uce.comercial.prisma_iq.inventory.application.InventoryService;
+import ec.edu.uce.comercial.prisma_iq.inventory.application.dto.RegistrarMovimientoDto;
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.TipoMovimiento;
 import jakarta.transaction.Transactional;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
-/**
- * Servicio de aplicación que gestiona el catálogo de productos.
- */
 @Service
 public class CatalogService {
 
-    private final ProductoRepository productoRepository;
+   private final ProductoRepository productoRepository;
+    private final InventoryService inventoryService;
 
-    public CatalogService(ProductoRepository productoRepository) {
+    public CatalogService(ProductoRepository productoRepository, InventoryService inventoryService) {
         this.productoRepository = productoRepository;
+        this.inventoryService = inventoryService;
     }
 
     @Transactional
     public ProductoResponseDto crearProducto(CrearProductoDto dto) {
-        Producto producto = new Producto();
-        producto.setBusinessId(dto.businessId());
-        producto.setSku(dto.sku());
-        producto.setNombre(dto.nombre());
-        producto.setCategoria(dto.categoria());
-        producto.setDescripcion(dto.descripcion());
-        producto.setPrecioVenta(dto.precioVenta());
-        producto.setCostoUnitario(dto.costoUnitario());
-        producto.setUnidadMedida(dto.unidadMedida());
-        producto.setCaracteristicas(dto.caracteristicas());
-        producto.setActivo(true);
-        producto.setFechaRegistro(OffsetDateTime.now(ZoneId.of("America/Guayaquil")));
+        Producto p = new Producto();
+        p.setBusinessId(dto.businessId());
+        p.setCodigo(dto.codigo());
+        p.setNombre(dto.nombre());
+        p.setCategoria(dto.categoria());
+        p.setDescripcion(dto.descripcion());
+        p.setMarca(dto.marca());
+        p.setModeloVariante(dto.modeloVariante());
+        p.setCaracteristicas(dto.caracteristicas() != null ? dto.caracteristicas() : dto.descripcion());
+        p.setUnidadMedida(dto.unidadMedida());
+        p.setCostoUnitario(dto.costoUnitario() != null ? dto.costoUnitario() : BigDecimal.ZERO);
+        p.setPrecioVenta(dto.precioVenta());
+        p.setActivo(dto.activo() != null ? dto.activo() : true);
+        p.setFechaRegistro(OffsetDateTime.now(ZoneId.of("America/Guayaquil")));
 
-        productoRepository.guardar(producto);
-        return mapearADto(producto);
+        productoRepository.guardar(p);
+
+        if (dto.branchId() != null && dto.stockInicial() != null && dto.stockInicial() > 0) {
+            inventoryService.registrarMovimiento(new RegistrarMovimientoDto(
+                    dto.businessId(),
+                    dto.branchId(),
+                    p.getId(),
+                    TipoMovimiento.ENTRADA,
+                    dto.stockInicial(),
+                    dto.stockMinimo() != null ? dto.stockMinimo() : 5,
+                    "Carga inicial de catálogo"));
+        }
+
+        return toResponse(p);
     }
 
     public List<ProductoResponseDto> listarPorNegocio(UUID businessId) {
-        return productoRepository.listarPorNegocio(businessId)
-                .stream()
-                .map(this::mapearADto)
+        return productoRepository.listarPorNegocio(businessId).stream()
+                .map(this::toResponse)
                 .toList();
     }
 
-    public List<ProductoResponseDto> buscar(UUID businessId, String termino) {
-        return productoRepository.buscarPorTexto(businessId, termino)
-                .stream()
-                .map(this::mapearADto)
-                .toList();
-    }
-
-    private ProductoResponseDto mapearADto(Producto p) {
+   private ProductoResponseDto toResponse(Producto p) {
         return new ProductoResponseDto(
                 p.getId(),
-                p.getBusinessId(),
-                p.getSku(),
+                p.getCodigo(),
                 p.getNombre(),
                 p.getCategoria(),
                 p.getDescripcion(),
-                p.getPrecioVenta(),
-                p.getCostoUnitario(),
+                p.getMarca(),
+                p.getModeloVariante(),
+                p.getCaracteristicas(),
                 p.getUnidadMedida(),
-                p.getCaracteristicas());
+                p.getCostoUnitario(),
+                p.getPrecioVenta(),
+                p.isActivo());
     }
+
 }
