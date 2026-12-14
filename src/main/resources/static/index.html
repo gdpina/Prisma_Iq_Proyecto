@@ -243,7 +243,7 @@
             <div class="insight-item">
               <div class="insight-badge" style="background:rgba(168,85,247,0.2);color:#c084fc;">🎯</div>
               <div>
-                <strong style="font-size:0.86rem;">Última sincronización</strong>
+                <strong style="font-size:0.86rem;">Última sincronización remota</strong>
                 <div id="kpi-sync-time" style="font-size:0.78rem;color:#c4b5fd;">Pendiente de consulta</div>
               </div>
             </div>
@@ -381,7 +381,7 @@
         </div>
       </section>
 
-      <!-- VISTA 4: PRODUCTOS (12 COLUMNAS + IMPORTADOR CSV) -->
+      <!-- VISTA 4: PRODUCTOS (12 COLUMNAS + IMPORTADOR CSV EN LOTE) -->
       <section id="view-productos" class="view-section">
         <div class="view-header">
           <div>
@@ -565,7 +565,7 @@
         <div class="view-header">
           <div>
             <h1>⚙️ Configuración de Negocio y Respaldos</h1>
-            <p>Contexto activo de la sucursal y exportación comercial JSON (Solo ADMIN)</p>
+            <p>Contexto activo de la sucursal, exportación y restauración comercial JSON (Solo ADMIN)</p>
           </div>
         </div>
 
@@ -582,22 +582,26 @@
         </div>
 
         <div class="card">
-          <div class="card-title">2. Contexto Activo en este Dispositivo</div>
-          <p class="card-desc">Estos identificadores aíslan los datos de tu empresa en cada consulta</p>
+          <div class="card-title">2. Contexto Activo y Respaldo / Restauración Comercial</div>
+          <p class="card-desc">Descarga copias íntegras en JSON o restaura un respaldo ante pérdida del dispositivo</p>
           <div class="form-grid">
             <div><label>Business ID (UUID)</label><input id="ctx-business-id" placeholder="UUID del Negocio"></div>
             <div><label>Branch ID (UUID)</label><input id="ctx-branch-id" placeholder="UUID de la Sucursal"></div>
           </div>
-          <button type="button" id="btn-guardar-ctx" class="btn btn-primary">Guardar Contexto</button>
-          <button type="button" id="btn-exportar-respaldo" class="btn">↓ Exportar Respaldo JSON</button>
+          <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:0.85rem;">
+            <button type="button" id="btn-guardar-ctx" class="btn btn-primary">Guardar Contexto</button>
+            <button type="button" id="btn-exportar-respaldo" class="btn">↓ Descargar Respaldo JSON</button>
+            <input type="file" id="json-respaldo-file" accept=".json,application/json" style="display:none;">
+            <button type="button" id="btn-importar-respaldo" class="btn">↑ Restaurar Respaldo JSON</button>
+          </div>
           <pre id="out-config">Esperando acción...</pre>
         </div>
       </section>
     </main>
   </div>
 
-  <script src="/js/db-offline.js?v=4"></script>
-  <script src="/js/sync-manager.js?v=4"></script>
-  <script src="/js/app.js?v=4"></script>
+  <script src="/js/db-offline.js?v=5"></script>
+  <script src="/js/sync-manager.js?v=5"></script>
+  <script src="/js/app.js?v=5"></script>
 </body>
 </html>

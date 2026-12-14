@@ -146,9 +146,9 @@ document.addEventListener('DOMContentLoaded', () => {
     actualizarBarraUsuario();
     mostrarNotificacion(`Bienvenido, ${data.username}`, `Sesión iniciada con rol ${data.rol}.`, 'success');
     cargarResumenKpi();
+    if (typeof sincronizarColaOffline === 'function') sincronizarColaOffline();
   }
 
-  // Función auxiliar para limpiar mensajes de validación del backend
   function formatearErrorAuth(data, fallback) {
     if (!data || !data.error) return fallback;
     return data.error
@@ -336,7 +336,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('kpi-ventas-count').textContent = data.totalVentasConfirmadas;
         document.getElementById('kpi-ingresos').textContent = `$ ${Number(data.montoTotalVentas).toFixed(2)}`;
         document.getElementById('kpi-stock-bajo').textContent = data.productosBajoStockMinimo;
-        document.getElementById('kpi-sync-time').textContent = new Date(data.ultimaActualizacion).toLocaleTimeString();
+        document.getElementById('kpi-sync-time').textContent = new Date(data.ultimaActualizacion).toLocaleString();
 
         const tbody = document.getElementById('tabla-ultimas-ventas');
         tbody.innerHTML = data.ultimasVentas.map((v) => `
@@ -361,7 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-refresh-kpi').addEventListener('click', cargarResumenKpi);
 
-  // 8. Productos (Tabla 12 columnas con SKU + Importador CSV)
+  // 8. Productos (Tabla 12 columnas con SKU + Importador CSV en lote transaccional)
   async function cargarProductos() {
     const businessId = inputBusiness.value.trim();
     if (!businessId) return;
@@ -435,14 +435,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (lineas.length < 2) return;
 
     const separador = lineas[0].includes(';') ? ';' : ',';
-    let importados = 0;
+    const lote = [];
 
     for (let i = 1; i < lineas.length; i++) {
       const cols = lineas[i].split(separador).map((c) => c.replace(/^"|"$/g, '').trim());
       if (cols.length < 2 || !cols[0]) continue;
 
       const descCsv = cols[3] || '';
-      const payload = {
+      lote.push({
         businessId,
         branchId: branchId || null,
         sku: cols[0],
@@ -458,23 +458,29 @@ document.addEventListener('DOMContentLoaded', () => {
         costoUnitario: parseFloat((cols[9] || '0').replace(',', '.')) || 0,
         precioVenta: parseFloat((cols[10] || '0').replace(',', '.')) || 0,
         activo: (cols[11] || 'activo').toLowerCase().startsWith('act')
-      };
-
-      const resp = await fetch('/api/v1/productos', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
-      if (resp.ok) importados++;
     }
 
-    mostrarNotificacion('Importación CSV completa', `Se cargaron ${importados} productos con su stock inicial.`, 'success');
+    if (lote.length === 0) return;
+
+    const resp = await fetch('/api/v1/productos/lote', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(lote)
+    });
+    const data = await resp.json().catch(() => ({}));
+
+    if (resp.ok) {
+      mostrarNotificacion('Importación CSV completa', `Se cargaron ${data.length} productos en una sola transacción.`, 'success');
+      cargarProductos();
+    } else {
+      mostrarNotificacion('Error en importación masiva', data.error || 'Verifica SKUs duplicados o formatos numéricos.', 'error');
+    }
     fileInputCsv.value = '';
-    cargarProductos();
   });
 
   document.getElementById('btn-listar-productos').addEventListener('click', cargarProductos);
 
   // 9. Inventario
-  async function cargarInventario() {
+  window.cargarInventario = async function () {
     const branchId = inputBranch.value.trim();
     if (!branchId) return;
     const resp = await fetch(`/api/v1/inventario/sucursal/${branchId}`);
@@ -495,7 +501,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </tr>
       `;
     }).join('') || '<tr><td colspan="5">Sin registros de inventario en esta sucursal.</td></tr>';
-  }
+  };
 
   document.getElementById('btn-cargar-inventario').addEventListener('click', cargarInventario);
 
@@ -527,7 +533,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const bajo = data.stockActual <= data.stockMinimo;
         outInventario.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
-            <span class="tag-pill ${bajo ? 'tag-amber' : 'tag-green'}">📦 MOVIMIENTO ${tipoMovimiento} (+${cantidadMovimiento})</span>
+            <span class="tag-pill ${bajo ? 'tag-amber' : 'tag-green'}">📦 MOVIMIENTO ${tipoMovimiento} (${cantidadMovimiento})</span>
             <strong style="font-size:1.1rem;color:#34d399;">Stock Actual: ${data.stockActual} uds</strong>
           </div>
           <div style="font-size:0.82rem;color:#cbd5e1;line-height:1.6;">
@@ -553,7 +559,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof sincronizarColaOffline === 'function') sincronizarColaOffline();
   });
 
-  // POST /api/v1/ventas/evidencias
   document.getElementById('btn-guardar-evidencia')?.addEventListener('click', async () => {
     const businessId = inputBusiness.value.trim();
     const referenciaId = document.getElementById('evidencia-sale-id').value.trim();
@@ -567,19 +572,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const body = {
-      businessId,
-      referenciaId,
-      tipo,
-      descripcion,
-      archivoUrl: archivoUrl || null
-    };
+    const body = { businessId, referenciaId, tipo, descripcion, archivoUrl: archivoUrl || null };
 
     try {
       const resp = await fetch('/api/v1/ventas/evidencias', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       });
       const data = await resp.json().catch(() => ({}));
       if (resp.ok) {
@@ -609,7 +606,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // PATCH /api/v1/ventas/{saleId}/anular
   document.getElementById('btn-anular-venta')?.addEventListener('click', async () => {
     const saleId = document.getElementById('anular-sale-id').value.trim();
     const motivo = document.getElementById('anular-motivo').value.trim() || 'Anulación solicitada en caja';
@@ -711,7 +707,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 12. Chat Asesor IA
+  // 12. Chat Asesor IA (con productos recomendados, compatibilidad, fuentes y preguntas de aclaración)
   document.getElementById('btn-enviar-chat').addEventListener('click', async () => {
     const outChat = document.getElementById('out-chat');
     const canal = document.getElementById('chat-canal').value;
@@ -738,8 +734,36 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await resp.json().catch(() => ({}));
 
       if (resp.ok) {
-        const respuestaTexto = data.answer || data.respuesta || data.response || data.message || 'Respuesta recibida del asesor comercial.';
+        const respuestaTexto = data.message || data.answer || data.respuesta || data.response || 'Respuesta recibida del asesor comercial.';
+        const recomendados = Array.isArray(data.recommendedProducts) ? data.recommendedProducts : [];
         const fuentes = Array.isArray(data.sources || data.fuentes) ? (data.sources || data.fuentes) : [];
+        const preguntas = Array.isArray(data.followUpQuestions) ? data.followUpQuestions : [];
+        const advertencias = Array.isArray(data.warnings) ? data.warnings : [];
+
+        const recHtml = recomendados.length > 0
+          ? `<div style="margin-top:0.65rem;font-size:0.8rem;color:#34d399;">
+               <strong>Productos recomendados:</strong> ${recomendados.map((p) => typeof p === 'string' ? p : (p.nombre || p.sku || p.productId)).join(' • ')}
+             </div>`
+          : '';
+
+        const compatHtml = data.compatibilityStatus
+          ? `<div style="margin-top:0.35rem;font-size:0.78rem;color:#c084fc;">
+               <strong>Compatibilidad:</strong> ${data.compatibilityStatus}
+             </div>`
+          : '';
+
+        const preguntasHtml = preguntas.length > 0
+          ? `<div style="margin-top:0.55rem;font-size:0.78rem;color:#38bdf8;">
+               <strong>Para precisar mejor:</strong> ${preguntas.join(' / ')}
+             </div>`
+          : '';
+
+        const warnHtml = advertencias.length > 0
+          ? `<div style="margin-top:0.45rem;font-size:0.78rem;color:#fbbf24;">
+               <strong>Advertencias:</strong> ${advertencias.join(' • ')}
+             </div>`
+          : '';
+
         const fuentesHtml = fuentes.length > 0
           ? `<div style="margin-top:0.65rem;padding-top:0.55rem;border-top:1px solid rgba(148,163,184,0.18);font-size:0.78rem;color:#94a3b8;">
                <strong>Fuentes verificadas:</strong> ${fuentes.map((f) => typeof f === 'string' ? f : (f.nombre || f.sku || f.productId || JSON.stringify(f))).join(' • ')}
@@ -754,6 +778,10 @@ document.addEventListener('DOMContentLoaded', () => {
           <div style="font-size:0.86rem;color:#f1f5f9;line-height:1.65;white-space:normal;">
             ${respuestaTexto}
           </div>
+          ${recHtml}
+          ${compatHtml}
+          ${preguntasHtml}
+          ${warnHtml}
           ${fuentesHtml}
         `;
       } else {
@@ -764,7 +792,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 13. Respaldo JSON (Protegido para ADMIN)
+  // 13. Exportar y Restaurar Respaldo JSON (Protegido para ADMIN)
   document.getElementById('btn-exportar-respaldo').addEventListener('click', async () => {
     const outConfig = document.getElementById('out-config');
     const businessId = inputBusiness.value.trim();
@@ -777,12 +805,23 @@ document.addEventListener('DOMContentLoaded', () => {
       const resp = await fetch(`/api/v1/respaldos/negocio/${businessId}/exportar`);
       const data = await resp.json().catch(() => ({}));
       if (resp.ok) {
+        // Descargar archivo físico .json al dispositivo
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = `respaldo-prismaiq-${businessId.slice(0, 8)}-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+        URL.revokeObjectURL(url);
+
         const totalProds = Array.isArray(data.productos) ? data.productos.length : (data.totalProductos ?? 'Incluido');
         const totalVentas = Array.isArray(data.ventas) ? data.ventas.length : (data.totalVentas ?? 'Incluido');
 
         outConfig.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
-            <span class="tag-pill tag-green">💾 RESPALDO LÓGICO GENERADO</span>
+            <span class="tag-pill tag-green">💾 RESPALDO DESCARGADO (.JSON)</span>
             <span style="font-size:0.8rem;color:#34d399;">Formato JSON Íntegro</span>
           </div>
           <div style="font-size:0.82rem;color:#cbd5e1;line-height:1.6;">
@@ -791,7 +830,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div><strong>Fecha de exportación:</strong> ${new Date().toLocaleString()}</div>
           </div>
         `;
-        mostrarNotificacion('Respaldo generado', 'Copia lógica exportada en formato JSON.', 'success');
+        mostrarNotificacion('Respaldo descargado', 'Archivo JSON guardado en tu carpeta de Descargas.', 'success');
       } else {
         outConfig.innerHTML = `<span class="tag-pill tag-amber">🔒 Acceso denegado (${resp.status})</span> <span style="font-size:0.82rem;color:#cbd5e1;">Solo usuarios con rol ADMIN pueden exportar respaldos.</span>`;
       }
@@ -800,10 +839,53 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  const fileInputRespaldo = document.getElementById('json-respaldo-file');
+  document.getElementById('btn-importar-respaldo')?.addEventListener('click', () => fileInputRespaldo.click());
+
+  fileInputRespaldo?.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const outConfig = document.getElementById('out-config');
+
+    try {
+      const contenido = await file.text();
+      const respaldoJson = JSON.parse(contenido);
+
+      const resp = await fetch('/api/v1/respaldos/restaurar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(respaldoJson)
+      });
+      const data = await resp.json().catch(() => ({}));
+
+      if (resp.ok) {
+        outConfig.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+            <span class="tag-pill tag-green">♻️ RESPALDO RESTAURADO</span>
+            <span style="font-size:0.8rem;color:#34d399;">Idempotente sin duplicados</span>
+          </div>
+          <div style="font-size:0.82rem;color:#cbd5e1;line-height:1.6;">
+            <div><strong>Archivo:</strong> ${file.name}</div>
+            <div><strong>Resultado:</strong> ${data.mensaje || 'Datos restaurados correctamente en PostgreSQL.'}</div>
+          </div>
+        `;
+        mostrarNotificacion('Restauración exitosa', 'El respaldo comercial fue restaurado sin duplicados.', 'success');
+        cargarResumenKpi();
+      } else {
+        outConfig.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error HTTP ${resp.status}</span> <span style="font-size:0.82rem;color:#cbd5e1;">${data.error || 'No se pudo restaurar el respaldo.'}</span>`;
+        mostrarNotificacion('Error al restaurar', data.error || 'Verifica el formato del archivo JSON.', 'error');
+      }
+    } catch (err) {
+      outConfig.innerHTML = `<span class="tag-pill tag-amber">⚠️ Archivo inválido</span> <span style="font-size:0.82rem;color:#cbd5e1;">${err.message}</span>`;
+    } finally {
+      fileInputRespaldo.value = '';
+    }
+  });
+
   cargarResumenKpi();
 });
 
-// Delegación global para el botón Confirmar Venta (inmune a orden de carga o caché parcial)
+// Delegación global para el botón Confirmar Venta con soporte Offline-First (IndexedDB)
 document.addEventListener('click', async (e) => {
   const btn = e.target.closest('#btn-registrar-venta');
   if (!btn) return;
@@ -820,10 +902,37 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  const itemVenta = { productId, cantidad, precioUnitario };
+  const totalEstimado = (cantidad * precioUnitario).toFixed(2);
+
+  // Función auxiliar para encolar en IndexedDB si no hay internet o el servidor no responde
+  async function encolarVentaOffline() {
+    const ventaLocal = await guardarVentaLocal(businessId, branchId, itemVenta);
+    const pendientes = await obtenerVentasPendientes();
+    if (typeof actualizarContadorCola === 'function') actualizarContadorCola(pendientes.length);
+
+    outCaja.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+        <span class="tag-pill tag-amber">📴 GUARDADA EN COLA OFFLINE</span>
+        <strong style="font-size:1.1rem;color:#fbbf24;">Total: $ ${totalEstimado}</strong>
+      </div>
+      <div style="font-size:0.82rem;color:#cbd5e1;line-height:1.6;">
+        <div><strong>Sale ID (UUID):</strong> <code style="color:#38bdf8;">${ventaLocal.saleId}</code></div>
+        <div><strong>Estado:</strong> Pendiente en IndexedDB (se sincronizará automáticamente al volver internet)</div>
+      </div>
+    `;
+    mostrarNotificacion('Venta guardada offline', 'Respaldada en IndexedDB. Se enviará al recuperar conexión.', 'warn');
+  }
+
   btn.disabled = true;
   outCaja.innerHTML = `<span style="color:#94a3b8;">Procesando venta en caja...</span>`;
 
   try {
+    if (!navigator.onLine) {
+      await encolarVentaOffline();
+      return;
+    }
+
     const resp = await fetch('/api/v1/ventas', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -832,7 +941,7 @@ document.addEventListener('click', async (e) => {
         businessId,
         branchId,
         origenOffline: false,
-        items: [{ productId, cantidad, precioUnitario }]
+        items: [itemVenta]
       })
     });
     const data = await resp.json().catch(() => ({}));
@@ -851,8 +960,13 @@ document.addEventListener('click', async (e) => {
     mostrarNotificacion('Venta confirmada', `Venta #${data.id.slice(0, 8)} registrada por $${data.total}.`, 'success');
     if (typeof cargarResumenKpi === 'function') cargarResumenKpi();
   } catch (err) {
-    outCaja.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error en caja</span> <span style="font-size:0.82rem;color:#cbd5e1;">${err.message}</span>`;
-    mostrarNotificacion('Error en caja', err.message, 'error');
+    // Si fue fallo de red (TypeError: Failed to fetch), guardar en IndexedDB en lugar de perder la venta
+    if (err instanceof TypeError) {
+      await encolarVentaOffline();
+    } else {
+      outCaja.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error en caja</span> <span style="font-size:0.82rem;color:#cbd5e1;">${err.message}</span>`;
+      mostrarNotificacion('Error en caja', err.message, 'error');
+    }
   } finally {
     btn.disabled = false;
   }

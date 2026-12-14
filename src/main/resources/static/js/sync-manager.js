@@ -9,59 +9,73 @@ async function sincronizarColaOffline() {
   const pendientes = await obtenerVentasPendientes();
   actualizarContadorCola(pendientes.length);
 
-  if (!navigator.onLine || pendientes.length === 0) return;
+  const token = localStorage.getItem('prisma_jwt_token');
+  if (!navigator.onLine || pendientes.length === 0 || !token) return;
 
-  const confirmadas = [];
-
+  // Agrupar ventas pendientes por negocio y sucursal para enviarlas en lote
+  const grupos = new Map();
   for (const venta of pendientes) {
+    const clave = `${venta.businessId}::${venta.branchId}`;
+    if (!grupos.has(clave)) {
+      grupos.set(clave, {
+        businessId: venta.businessId,
+        branchId: venta.branchId,
+        ventasPendientes: []
+      });
+    }
+    grupos.get(clave).ventasPendientes.push({
+      saleId: venta.saleId,
+      businessId: venta.businessId,
+      branchId: venta.branchId,
+      fechaHora: venta.fechaHora,
+      origenOffline: true,
+      items: venta.items
+    });
+  }
+
+  let totalConfirmadas = 0;
+
+  for (const lote of grupos.values()) {
     try {
-      const resp = await fetch('/api/v1/ventas', {
+      const resp = await fetch('/api/v1/sync/ventas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          saleId: venta.saleId,
-          businessId: venta.businessId,
-          branchId: venta.branchId,
-          origenOffline: Boolean(venta.origenOffline),
-          items: venta.items
-        })
+        body: JSON.stringify(lote)
       });
 
       const data = await resp.json().catch(() => ({}));
 
-      if (resp.ok) {
-        confirmadas.push(venta.saleId);
-        const outCaja = document.getElementById('out-caja');
-        if (outCaja) {
-          outCaja.textContent = 'Venta confirmada en servidor:\n' + JSON.stringify(data, null, 2);
-        }
+      if (resp.ok && Array.isArray(data.saleIdsConfirmados)) {
+        await eliminarVentasConfirmadas(data.saleIdsConfirmados);
+        totalConfirmadas += data.saleIdsConfirmados.length;
       } else {
-        console.error('Error al registrar venta:', resp.status, data);
-        const outCaja = document.getElementById('out-caja');
-        if (outCaja) {
-          outCaja.textContent = `Error HTTP ${resp.status}:\n` + JSON.stringify(data, null, 2);
-        }
+        console.error('Error sincronizando lote offline:', resp.status, data);
         if (typeof mostrarNotificacion === 'function') {
           mostrarNotificacion(
-            `Error en venta (${resp.status})`,
-            data.error || data.message || 'Verifica stock disponible y UUID del producto.',
+            `Error al sincronizar (${resp.status})`,
+            data.error || data.message || 'Verifica stock disponible y permisos de caja.',
             'error'
           );
         }
       }
     } catch (err) {
-      console.warn('Sin conexión estable para enviar venta:', err);
+      console.warn('Sin conexión estable para sincronizar lote:', err);
       break;
     }
   }
 
-  if (confirmadas.length > 0) {
-    await eliminarVentasConfirmadas(confirmadas);
-    const restantes = await obtenerVentasPendientes();
-    actualizarContadorCola(restantes.length);
+  const restantes = await obtenerVentasPendientes();
+  actualizarContadorCola(restantes.length);
+
+  if (totalConfirmadas > 0) {
     if (typeof cargarResumenKpi === 'function') cargarResumenKpi();
+    if (typeof cargarInventario === 'function') cargarInventario();
     if (typeof mostrarNotificacion === 'function') {
-      mostrarNotificacion('Sincronización completa', `${confirmadas.length} venta(s) confirmada(s) en PostgreSQL.`, 'success');
+      mostrarNotificacion(
+        'Sincronización completa',
+        `${totalConfirmadas} venta(s) offline confirmada(s) en PostgreSQL sin duplicados.`,
+        'success'
+      );
     }
   }
 }

@@ -38,12 +38,14 @@ public class UsuarioRepositoryImpl implements UsuarioRepository {
     // Consulta JPQL que verifica si existe un usuario activo con ese nombre
     @Override
     public Optional<Usuario> buscarPorUsername(String username) {
-        return entityManager.createQuery(
-                "SELECT u FROM Usuario u WHERE u.username = :username", Usuario.class)
-                .setParameter("username", username)
-                .getResultStream()
-                .findFirst();
-    }
+    return entityManager.createQuery(
+            "SELECT u FROM Usuario u WHERE u.username = :username", Usuario.class)
+            .setParameter("username", username)
+            .setMaxResults(1)
+            .getResultList()
+            .stream()
+            .findFirst();
+}
 
     @Override
     public boolean existePorUsername(String username) {

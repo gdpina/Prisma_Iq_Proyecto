@@ -1,6 +1,5 @@
-const CACHE_NAME = 'prismaiq-pwa-v9';
+const CACHE_NAME = 'prismaiq-pwa-v10';
 
-// Archivos estáticos que se almacenan en el dispositivo para funcionar sin internet
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -31,22 +30,39 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// 3. Interceptación de red:
-//    - Las peticiones /api/ van directo al servidor.
-//    - Los archivos estáticos usan Network-First (descargan lo último y actualizan caché;
-//      si no hay internet, responden desde caché).
+// 3. Interceptación de red segura (solo HTTP/HTTPS y GET estáticos)
 self.addEventListener('fetch', (event) => {
-  if (event.request.url.includes('/api/') || event.request.method !== 'GET') {
+  const reqUrl = new URL(event.request.url);
+
+  // Ignorar extensiones (chrome-extension://), peticiones no-GET y llamadas a la API
+  if (
+    (reqUrl.protocol !== 'http:' && reqUrl.protocol !== 'https:') ||
+    event.request.method !== 'GET' ||
+    reqUrl.pathname.startsWith('/api/')
+  ) {
     return;
   }
 
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
-        const copy = networkResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          const copy = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
         return networkResponse;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => {
+        // ignoreSearch: true permite coincidir /js/app.js?v=5 con /js/app.js en caché
+        const cached = await caches.match(event.request, { ignoreSearch: true });
+        if (cached) {
+          return cached;
+        }
+        return new Response('Recurso no disponible sin conexión', {
+          status: 503,
+          statusText: 'Offline',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
+      })
   );
 });
