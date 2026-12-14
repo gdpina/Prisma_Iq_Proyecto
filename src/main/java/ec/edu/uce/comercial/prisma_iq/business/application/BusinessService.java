@@ -1,17 +1,18 @@
 package ec.edu.uce.comercial.prisma_iq.business.application;
 
-import ec.edu.uce.comercial.prisma_iq.business.application.dto.CrearNegocioDto;
-import ec.edu.uce.comercial.prisma_iq.business.application.dto.NegocioCreadoDto;
-import ec.edu.uce.comercial.prisma_iq.business.domain.model.Negocio;
-import ec.edu.uce.comercial.prisma_iq.business.domain.model.Sucursal;
-import ec.edu.uce.comercial.prisma_iq.business.domain.repository.NegocioRepository;
-import ec.edu.uce.comercial.prisma_iq.business.domain.repository.SucursalRepository;
 import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+
+import ec.edu.uce.comercial.prisma_iq.business.application.dto.CrearNegocioDto;
+import ec.edu.uce.comercial.prisma_iq.business.application.dto.NegocioCreadoDto;
+import ec.edu.uce.comercial.prisma_iq.business.domain.model.Negocio;
+import ec.edu.uce.comercial.prisma_iq.business.domain.model.Sucursal;
+import ec.edu.uce.comercial.prisma_iq.business.domain.repository.NegocioRepository;
+import ec.edu.uce.comercial.prisma_iq.business.domain.repository.SucursalRepository;
 
 /**
  * Servicio de aplicación que coordina la creación y consulta de negocios y sucursales.

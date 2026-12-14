@@ -1,12 +1,13 @@
 package ec.edu.uce.comercial.prisma_iq.chat.infraestructure.client;
 
-import ec.edu.uce.comercial.prisma_iq.chat.application.dto.RespuestaFastApiAsesorDto;
-import ec.edu.uce.comercial.prisma_iq.chat.application.dto.SolicitudFastApiAsesorDto;
-import ec.edu.uce.comercial.prisma_iq.chat.domain.port.AiAdvisorClientPort;
 import java.util.List;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+
+import ec.edu.uce.comercial.prisma_iq.chat.application.dto.RespuestaFastApiAsesorDto;
+import ec.edu.uce.comercial.prisma_iq.chat.application.dto.SolicitudFastApiAsesorDto;
+import ec.edu.uce.comercial.prisma_iq.chat.domain.port.AiAdvisorClientPort;
 
 /**
  * Adaptador HTTP/JSON que consume el endpoint privado POST /ai/v1/asesor de Fabricio.

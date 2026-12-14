@@ -1,16 +1,17 @@
 package ec.edu.uce.comercial.prisma_iq.auth.application;
 
+import jakarta.transaction.Transactional;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
 import ec.edu.uce.comercial.prisma_iq.auth.application.dto.AuthResponseDto;
 import ec.edu.uce.comercial.prisma_iq.auth.application.dto.LoginRequestDto;
 import ec.edu.uce.comercial.prisma_iq.auth.application.dto.RegistrarUsuarioDto;
 import ec.edu.uce.comercial.prisma_iq.auth.domain.model.Usuario;
 import ec.edu.uce.comercial.prisma_iq.auth.domain.repository.UsuarioRepository;
 import ec.edu.uce.comercial.prisma_iq.auth.infraestructure.security.JwtService;
-import jakarta.transaction.Transactional;
-import java.time.OffsetDateTime;
-import java.time.ZoneId;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
 
 /**
  * Servicio de aplicación que contiene la lógica de registro y autenticación de usuarios.

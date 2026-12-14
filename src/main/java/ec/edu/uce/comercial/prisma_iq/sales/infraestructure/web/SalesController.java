@@ -1,10 +1,5 @@
 package ec.edu.uce.comercial.prisma_iq.sales.infraestructure.web;
 
-import ec.edu.uce.comercial.prisma_iq.sales.application.SalesService;
-import ec.edu.uce.comercial.prisma_iq.sales.application.dto.RegistrarEvidenciaDto;
-import ec.edu.uce.comercial.prisma_iq.sales.application.dto.RegistrarVentaDto;
-import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Evidencia;
-import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -17,6 +12,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import ec.edu.uce.comercial.prisma_iq.sales.application.SalesService;
+import ec.edu.uce.comercial.prisma_iq.sales.application.dto.RegistrarEvidenciaDto;
+import ec.edu.uce.comercial.prisma_iq.sales.application.dto.RegistrarVentaDto;
+import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Evidencia;
+import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
 
 /**
  * Controlador REST para registrar ventas, anular operaciones y adjuntar evidencias.

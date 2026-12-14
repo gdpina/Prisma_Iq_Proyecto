@@ -1,8 +1,9 @@
 package ec.edu.uce.comercial.prisma_iq.inventory.domain.repository;
 
-import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Movimiento;
 import java.util.List;
 import java.util.UUID;
+
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Movimiento;
 
 /**
  * Puerto del dominio para registrar y consultar el historial de movimientos de stock.

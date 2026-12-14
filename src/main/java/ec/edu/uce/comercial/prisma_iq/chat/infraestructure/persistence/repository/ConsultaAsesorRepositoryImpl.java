@@ -1,12 +1,13 @@
 package ec.edu.uce.comercial.prisma_iq.chat.infraestructure.persistence.repository;
 
-import ec.edu.uce.comercial.prisma_iq.chat.domain.model.ConsultaAsesor;
-import ec.edu.uce.comercial.prisma_iq.chat.domain.repository.ConsultaAsesorRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
+
+import ec.edu.uce.comercial.prisma_iq.chat.domain.model.ConsultaAsesor;
+import ec.edu.uce.comercial.prisma_iq.chat.domain.repository.ConsultaAsesorRepository;
 
 /**
  * Adaptador JPA que guarda y consulta las interacciones del chat en PostgreSQL.

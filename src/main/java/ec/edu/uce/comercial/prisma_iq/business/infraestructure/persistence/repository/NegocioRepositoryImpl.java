@@ -1,13 +1,14 @@
 package ec.edu.uce.comercial.prisma_iq.business.infraestructure.persistence.repository;
 
-import ec.edu.uce.comercial.prisma_iq.business.domain.model.Negocio;
-import ec.edu.uce.comercial.prisma_iq.business.domain.repository.NegocioRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
+
+import ec.edu.uce.comercial.prisma_iq.business.domain.model.Negocio;
+import ec.edu.uce.comercial.prisma_iq.business.domain.repository.NegocioRepository;
 
 /**
  * Adaptador JPA que ejecuta las operaciones de Negocio sobre PostgreSQL.

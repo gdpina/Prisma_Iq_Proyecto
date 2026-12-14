@@ -1,5 +1,12 @@
 package ec.edu.uce.comercial.prisma_iq.chat.application;
 
+import jakarta.transaction.Transactional;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+
 import ec.edu.uce.comercial.prisma_iq.business.domain.model.Negocio;
 import ec.edu.uce.comercial.prisma_iq.business.domain.repository.NegocioRepository;
 import ec.edu.uce.comercial.prisma_iq.catalog.application.CatalogService;
@@ -10,12 +17,6 @@ import ec.edu.uce.comercial.prisma_iq.chat.application.dto.SolicitudFastApiAseso
 import ec.edu.uce.comercial.prisma_iq.chat.domain.model.ConsultaAsesor;
 import ec.edu.uce.comercial.prisma_iq.chat.domain.port.AiAdvisorClientPort;
 import ec.edu.uce.comercial.prisma_iq.chat.domain.repository.ConsultaAsesorRepository;
-import jakarta.transaction.Transactional;
-import java.time.OffsetDateTime;
-import java.time.ZoneId;
-import java.util.List;
-import java.util.UUID;
-import org.springframework.stereotype.Service;
 
 /**
  * Coordina el envío de consultas al Asesor IA con el catálogo verificado del negocio

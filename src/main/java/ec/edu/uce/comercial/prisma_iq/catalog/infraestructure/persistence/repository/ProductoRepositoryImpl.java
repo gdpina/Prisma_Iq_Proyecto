@@ -1,13 +1,14 @@
 package ec.edu.uce.comercial.prisma_iq.catalog.infraestructure.persistence.repository;
 
-import ec.edu.uce.comercial.prisma_iq.catalog.domain.model.Producto;
-import ec.edu.uce.comercial.prisma_iq.catalog.domain.repository.ProductoRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
+
+import ec.edu.uce.comercial.prisma_iq.catalog.domain.model.Producto;
+import ec.edu.uce.comercial.prisma_iq.catalog.domain.repository.ProductoRepository;
 
 /**
  * Adaptador JPA que ejecuta las consultas de productos en PostgreSQL.
@@ -33,12 +34,12 @@ public class ProductoRepositoryImpl implements ProductoRepository {
     }
 
     @Override
-    public Optional<Producto> buscarPorCodigo(UUID businessId, String codigo) {
+    public Optional<Producto> buscarPorSku(UUID businessId, String sku) {
         return entityManager.createQuery(
-                "SELECT p FROM Producto p WHERE p.businessId = :businessId AND p.codigo = :codigo",
+                "SELECT p FROM Producto p WHERE p.businessId = :businessId AND p.sku = :sku",
                 Producto.class)
                 .setParameter("businessId", businessId)
-                .setParameter("codigo", codigo)
+                .setParameter("sku", sku)
                 .getResultStream()
                 .findFirst();
     }

@@ -1,9 +1,5 @@
 package ec.edu.uce.comercial.prisma_iq.inventory.infraestructure.web;
 
-import ec.edu.uce.comercial.prisma_iq.inventory.application.InventoryService;
-import ec.edu.uce.comercial.prisma_iq.inventory.application.dto.RegistrarMovimientoDto;
-import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Inventario;
-import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Movimiento;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -14,6 +10,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import ec.edu.uce.comercial.prisma_iq.inventory.application.InventoryService;
+import ec.edu.uce.comercial.prisma_iq.inventory.application.dto.RegistrarMovimientoDto;
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Inventario;
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Movimiento;
 
 /**
  * Controlador REST para gestionar existencias y consultar movimientos de inventario.

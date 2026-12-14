@@ -13,7 +13,7 @@ import java.util.UUID;
 public record CrearProductoDto(
     @NotNull UUID businessId,
     UUID branchId,
-    @NotBlank String codigo,
+    @NotBlank String sku,
     @NotBlank String nombre,
     String categoria,
     String descripcion,

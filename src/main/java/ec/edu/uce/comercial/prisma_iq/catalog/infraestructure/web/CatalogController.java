@@ -1,8 +1,5 @@
 package ec.edu.uce.comercial.prisma_iq.catalog.infraestructure.web;
 
-import ec.edu.uce.comercial.prisma_iq.catalog.application.CatalogService;
-import ec.edu.uce.comercial.prisma_iq.catalog.application.dto.CrearProductoDto;
-import ec.edu.uce.comercial.prisma_iq.catalog.application.dto.ProductoResponseDto;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -14,6 +11,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import ec.edu.uce.comercial.prisma_iq.catalog.application.CatalogService;
+import ec.edu.uce.comercial.prisma_iq.catalog.application.dto.CrearProductoDto;
+import ec.edu.uce.comercial.prisma_iq.catalog.application.dto.ProductoResponseDto;
 
 /**
  * Controlador REST del catálogo comercial de productos.

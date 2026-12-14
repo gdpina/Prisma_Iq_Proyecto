@@ -1,8 +1,9 @@
 package ec.edu.uce.comercial.prisma_iq.chat.application.dto;
 
-import ec.edu.uce.comercial.prisma_iq.catalog.application.dto.ProductoResponseDto;
 import java.util.List;
 import java.util.UUID;
+
+import ec.edu.uce.comercial.prisma_iq.catalog.application.dto.ProductoResponseDto;
 
 /**
  * Contrato JSON acordado en la Sección 06 que Spring Boot envía a FastAPI (/ai/v1/asesor).

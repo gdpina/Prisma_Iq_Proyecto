@@ -1,17 +1,18 @@
 package ec.edu.uce.comercial.prisma_iq.inventory.application;
 
-import ec.edu.uce.comercial.prisma_iq.inventory.application.dto.RegistrarMovimientoDto;
-import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Inventario;
-import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Movimiento;
-import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.TipoMovimiento;
-import ec.edu.uce.comercial.prisma_iq.inventory.domain.repository.InventarioRepository;
-import ec.edu.uce.comercial.prisma_iq.inventory.domain.repository.MovimientoRepository;
 import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+
+import ec.edu.uce.comercial.prisma_iq.inventory.application.dto.RegistrarMovimientoDto;
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Inventario;
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Movimiento;
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.TipoMovimiento;
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.repository.InventarioRepository;
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.repository.MovimientoRepository;
 
 /**
  * Servicio de aplicación que actualiza existencias y guarda el historial auditable.

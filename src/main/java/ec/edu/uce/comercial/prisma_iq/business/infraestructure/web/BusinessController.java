@@ -1,10 +1,5 @@
 package ec.edu.uce.comercial.prisma_iq.business.infraestructure.web;
 
-import ec.edu.uce.comercial.prisma_iq.business.application.BusinessService;
-import ec.edu.uce.comercial.prisma_iq.business.application.dto.CrearNegocioDto;
-import ec.edu.uce.comercial.prisma_iq.business.application.dto.NegocioCreadoDto;
-import ec.edu.uce.comercial.prisma_iq.business.domain.model.Negocio;
-import ec.edu.uce.comercial.prisma_iq.business.domain.model.Sucursal;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +10,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import ec.edu.uce.comercial.prisma_iq.business.application.BusinessService;
+import ec.edu.uce.comercial.prisma_iq.business.application.dto.CrearNegocioDto;
+import ec.edu.uce.comercial.prisma_iq.business.application.dto.NegocioCreadoDto;
+import ec.edu.uce.comercial.prisma_iq.business.domain.model.Negocio;
+import ec.edu.uce.comercial.prisma_iq.business.domain.model.Sucursal;
 
 /**
  * Controlador REST para registrar y consultar negocios y sus sucursales.

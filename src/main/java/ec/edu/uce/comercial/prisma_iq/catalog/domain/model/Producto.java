@@ -27,8 +27,8 @@ public class Producto {
     private UUID businessId;
 
     // Código único interno o de fábrica (columna CÓDIGO)
-    @Column(name = "prod_codigo", nullable = false)
-    private String codigo;
+    @Column(name = "prod_sku", nullable = false)
+    private String sku;
 
     @Column(name = "prod_nombre", nullable = false)
     private String nombre;
@@ -65,7 +65,7 @@ public class Producto {
 
     @Override
     public String toString() {
-        return "Producto [id=" + id + ", codigo=" + codigo + ", nombre=" + nombre
+        return "Producto [id=" + id + ", sku=" + sku + ", nombre=" + nombre
                 + ", marca=" + marca + ", precioVenta=" + precioVenta + ", activo=" + activo + "]";
     }
 
@@ -85,12 +85,12 @@ public class Producto {
         this.businessId = businessId;
     }
 
-    public String getCodigo() {
-        return codigo;
+    public String getSku() {
+        return sku;
     }
 
-    public void setCodigo(String codigo) {
-        this.codigo = codigo;
+    public void setSku(String sku) {
+        this.sku = sku;
     }
 
     public String getNombre() {

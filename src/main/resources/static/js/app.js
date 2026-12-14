@@ -252,6 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 6. Configuración: Crear Negocio y guardar IDs
   document.getElementById('btn-crear-negocio').addEventListener('click', async () => {
+    const outConfig = document.getElementById('out-config');
     const body = {
       nombre: document.getElementById('cfg-neg-nombre').value.trim(),
       actividad: document.getElementById('cfg-neg-actividad').value.trim(),
@@ -259,27 +260,60 @@ document.addEventListener('DOMContentLoaded', () => {
       ubicacion: document.getElementById('cfg-neg-ubicacion').value.trim(),
       nombreSucursalMatriz: document.getElementById('cfg-suc-nombre').value.trim()
     };
-    const resp = await fetch('/api/v1/negocios', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-    });
-    const data = await resp.json();
-    document.getElementById('out-config').textContent = JSON.stringify(data, null, 2);
-    if (resp.ok && data.businessId) {
-      localStorage.setItem('prisma_business_id', data.businessId);
-      localStorage.setItem('prisma_branch_id', data.branchId);
-      sincronizarInputsContexto();
-      mostrarNotificacion('Negocio registrado', 'Se asignaron los UUIDs del negocio y sucursal.', 'success');
-      if (!localStorage.getItem('prisma_jwt_token')) {
-        document.getElementById('tab-registro').click();
-        authModal.classList.remove('hidden');
+
+    try {
+      const resp = await fetch('/api/v1/negocios', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      const data = await resp.json().catch(() => ({}));
+
+      if (resp.ok && data.businessId) {
+        localStorage.setItem('prisma_business_id', data.businessId);
+        localStorage.setItem('prisma_branch_id', data.branchId);
+        sincronizarInputsContexto();
+
+        outConfig.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+            <span class="tag-pill tag-green">🏢 NEGOCIO REGISTRADO</span>
+            <span style="font-size:0.8rem;color:#94a3b8;">${body.nombre || 'Empresa Activa'}</span>
+          </div>
+          <div style="font-size:0.82rem;color:#cbd5e1;line-height:1.6;">
+            <div><strong>Business ID:</strong> <code style="color:#38bdf8;">${data.businessId}</code></div>
+            <div><strong>Branch ID (Sucursal):</strong> <code style="color:#a78bfa;">${data.branchId}</code></div>
+            <div><strong>Estado:</strong> Identificadores asignados automáticamente en este dispositivo</div>
+          </div>
+        `;
+        mostrarNotificacion('Negocio registrado', 'Se asignaron los UUIDs del negocio y sucursal.', 'success');
+        if (!localStorage.getItem('prisma_jwt_token')) {
+          document.getElementById('tab-registro').click();
+          authModal.classList.remove('hidden');
+        }
+      } else {
+        outConfig.innerHTML = `<span class="tag-pill tag-amber">⚠️ No se pudo crear el negocio</span> <span style="font-size:0.82rem;color:#cbd5e1;">${data.error || 'Verifica los campos ingresados.'}</span>`;
       }
+    } catch (err) {
+      outConfig.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error de conexión</span> <span style="font-size:0.82rem;color:#cbd5e1;">${err.message}</span>`;
     }
   });
 
   document.getElementById('btn-guardar-ctx').addEventListener('click', () => {
-    localStorage.setItem('prisma_business_id', inputBusiness.value.trim());
-    localStorage.setItem('prisma_branch_id', inputBranch.value.trim());
+    const bId = inputBusiness.value.trim();
+    const brId = inputBranch.value.trim();
+    localStorage.setItem('prisma_business_id', bId);
+    localStorage.setItem('prisma_branch_id', brId);
     sincronizarInputsContexto();
+
+    const outConfig = document.getElementById('out-config');
+    outConfig.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+        <span class="tag-pill tag-green">✓ CONTEXTO ACTIVO GUARDADO</span>
+        <span style="font-size:0.8rem;color:#34d399;">Sincronizado localmente</span>
+      </div>
+      <div style="font-size:0.82rem;color:#cbd5e1;line-height:1.6;">
+        <div><strong>Business ID:</strong> <code style="color:#38bdf8;">${bId || 'No definido'}</code></div>
+        <div><strong>Branch ID:</strong> <code style="color:#a78bfa;">${brId || 'No definido'}</code></div>
+      </div>
+    `;
     mostrarNotificacion('Contexto actualizado', 'Business ID y Branch ID guardados localmente.', 'success');
     cargarResumenKpi();
   });
@@ -327,7 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-refresh-kpi').addEventListener('click', cargarResumenKpi);
 
-  // 8. Productos (Tabla 12 columnas + Importador CSV)
+  // 8. Productos (Tabla 12 columnas con SKU + Importador CSV)
   async function cargarProductos() {
     const businessId = inputBusiness.value.trim();
     if (!businessId) return;
@@ -337,7 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('tabla-productos').innerHTML = lista.map((p) => `
       <tr>
-        <td><strong>${p.codigo}</strong></td>
+        <td><strong>${p.sku || '-'}</strong></td>
         <td>${p.nombre}</td>
         <td><span class="tag-pill tag-violet">${p.categoria || '-'}</span></td>
         <td style="max-width:240px;font-size:0.8rem;color:#cbd5e1;">${p.descripcion || '-'}</td>
@@ -353,13 +387,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   document.getElementById('btn-crear-producto').addEventListener('click', async () => {
+    const descripcion = document.getElementById('prod-desc').value.trim();
     const body = {
       businessId: inputBusiness.value.trim(),
       branchId: inputBranch.value.trim() || null,
-      codigo: document.getElementById('prod-codigo').value.trim(),
+      sku: document.getElementById('prod-sku').value.trim(),
       nombre: document.getElementById('prod-nombre').value.trim(),
       categoria: document.getElementById('prod-categoria').value.trim(),
-      descripcion: document.getElementById('prod-desc').value.trim(),
+      descripcion,
+      caracteristicas: descripcion,
       marca: document.getElementById('prod-marca').value.trim(),
       modeloVariante: document.getElementById('prod-modelo').value.trim(),
       unidadMedida: document.getElementById('prod-unidad').value.trim(),
@@ -375,6 +411,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (resp.ok) {
       mostrarNotificacion('Producto creado', 'Artículo e inventario inicial guardados en catálogo.', 'success');
       cargarProductos();
+    } else {
+      const errData = await resp.json().catch(() => ({}));
+      mostrarNotificacion('Error al crear producto', errData.error || 'Verifica el SKU, nombre y precio.', 'error');
     }
   });
 
@@ -402,13 +441,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const cols = lineas[i].split(separador).map((c) => c.replace(/^"|"$/g, '').trim());
       if (cols.length < 2 || !cols[0]) continue;
 
+      const descCsv = cols[3] || '';
       const payload = {
         businessId,
         branchId: branchId || null,
-        codigo: cols[0],
+        sku: cols[0],
         nombre: cols[1],
         categoria: cols[2] || 'General',
-        descripcion: cols[3] || '',
+        descripcion: descCsv,
+        caracteristicas: descCsv,
         marca: cols[4] || '',
         modeloVariante: cols[5] || '',
         unidadMedida: cols[6] || 'UNIDAD',
@@ -498,11 +539,11 @@ document.addEventListener('DOMContentLoaded', () => {
         mostrarNotificacion('Inventario actualizado', 'Movimiento registrado en el kardex.', 'success');
         cargarInventario();
       } else {
-        outInventario.textContent = `Error HTTP ${resp.status}: ${data.error || JSON.stringify(data)}`;
+        outInventario.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error HTTP ${resp.status}</span> <span style="font-size:0.82rem;color:#cbd5e1;">${data.error || 'No se pudo registrar el movimiento.'}</span>`;
         mostrarNotificacion('Error en inventario', data.error || 'No se pudo registrar el movimiento.', 'error');
       }
     } catch (err) {
-      outInventario.textContent = `Error de red: ${err.message}`;
+      outInventario.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error de red</span> <span style="font-size:0.82rem;color:#cbd5e1;">${err.message}</span>`;
       mostrarNotificacion('Sin conexión', 'No se pudo conectar con el servidor.', 'error');
     }
   });
@@ -559,11 +600,11 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('evidencia-descripcion').value = '';
         document.getElementById('evidencia-url').value = '';
       } else {
-        feedback.textContent = `Error HTTP ${resp.status}: ${data.error || JSON.stringify(data)}`;
+        feedback.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error HTTP ${resp.status}</span> <span style="font-size:0.82rem;color:#cbd5e1;">${data.error || 'Verifica que el Sale ID exista.'}</span>`;
         mostrarNotificacion('Error al guardar evidencia', 'Verifica que el Sale ID exista y los datos sean válidos.', 'error');
       }
     } catch (err) {
-      feedback.textContent = `Error de red: ${err.message}`;
+      feedback.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error de red</span> <span style="font-size:0.82rem;color:#cbd5e1;">${err.message}</span>`;
       mostrarNotificacion('Sin conexión', 'El registro de evidencias requiere conexión con el servidor.', 'error');
     }
   });
@@ -602,17 +643,18 @@ document.addEventListener('DOMContentLoaded', () => {
         cargarInventario();
         cargarResumenKpi();
       } else {
-        feedback.textContent = `Error HTTP ${resp.status}: ${data.error || JSON.stringify(data)}`;
+        feedback.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error HTTP ${resp.status}</span> <span style="font-size:0.82rem;color:#cbd5e1;">${data.error || 'No se pudo anular la venta.'}</span>`;
         mostrarNotificacion('No se pudo anular', 'Verifica que el UUID de la venta sea correcto.', 'error');
       }
     } catch (err) {
-      feedback.textContent = `Error de red: ${err.message}`;
+      feedback.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error de red</span> <span style="font-size:0.82rem;color:#cbd5e1;">${err.message}</span>`;
       mostrarNotificacion('Sin conexión', 'La anulación de ventas requiere conexión con el servidor.', 'error');
     }
   });
 
   // 11. Predicciones IA
   document.getElementById('btn-pedir-pronostico').addEventListener('click', async () => {
+    const outIa = document.getElementById('out-ia');
     const dias = parseInt(document.getElementById('ia-dias').value, 10);
     const body = {
       businessId: inputBusiness.value.trim(),
@@ -620,50 +662,141 @@ document.addEventListener('DOMContentLoaded', () => {
       productId: document.getElementById('ia-product-id').value.trim(),
       horizonDays: dias
     };
-    const resp = await fetch('/api/v1/ia/pronosticos', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-    });
-    if (!resp.ok) return;
-    const data = await resp.json();
-    document.getElementById('out-ia').textContent = JSON.stringify(data, null, 2);
 
-    document.getElementById('ia-kpi-dias').textContent = `${dias} días`;
-    document.getElementById('ia-kpi-unidades').textContent = data.forecastUnits ?? 'N/D';
-    document.getElementById('ia-kpi-compra').textContent = data.suggestedPurchaseUnits ?? 'N/D';
-    document.getElementById('ia-kpi-estado').textContent = data.status || 'Error';
-    document.getElementById('ia-kpi-version').textContent = data.modelVersion || 'FastAPI';
-    document.getElementById('ia-explicacion-box').innerHTML = `
-      <div class="insight-badge" style="background:rgba(168,85,247,0.2);color:#c084fc;">✨</div>
-      <div>
-        <strong>Resultado: ${data.status}</strong>
-        <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.25rem;">${data.explanation || 'Sin detalles'}</div>
-      </div>
-    `;
+    if (!body.businessId || !body.branchId || !body.productId) {
+      mostrarNotificacion('Datos incompletos', 'Ingresa el Product ID a proyectar y verifica tu contexto activo.', 'warn');
+      return;
+    }
+
+    outIa.innerHTML = `<span style="color:#94a3b8;">Calculando proyección de demanda con IA...</span>`;
+
+    try {
+      const resp = await fetch('/api/v1/ia/pronosticos', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        outIa.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error HTTP ${resp.status}</span> <span style="font-size:0.82rem;color:#cbd5e1;">${data.error || 'No se pudo obtener el pronóstico.'}</span>`;
+        return;
+      }
+
+      const esOk = (data.status || '').toLowerCase() === 'ok';
+      outIa.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+          <span class="tag-pill ${esOk ? 'tag-green' : 'tag-amber'}">✨ PRONÓSTICO ${String(data.status || 'LISTO').toUpperCase()}</span>
+          <span style="font-size:0.78rem;color:#a78bfa;">Modelo: ${data.modelVersion || 'demand-v1'}</span>
+        </div>
+        <div style="font-size:0.82rem;color:#cbd5e1;line-height:1.6;">
+          <div><strong>Demanda proyectada (${data.horizonDays ?? dias} días):</strong> <span style="color:#38bdf8;font-weight:700;">${data.forecastUnits ?? 'N/D'} unidades</span></div>
+          <div><strong>Compra sugerida de reposición:</strong> <span style="color:#34d399;font-weight:700;">${data.suggestedPurchaseUnits ?? 'N/D'} unidades</span></div>
+          <div><strong>Análisis:</strong> ${data.explanation || 'Proyección generada según historial de ventas y stock mínimo.'}</div>
+        </div>
+      `;
+
+      document.getElementById('ia-kpi-dias').textContent = `${dias} días`;
+      document.getElementById('ia-kpi-unidades').textContent = data.forecastUnits ?? 'N/D';
+      document.getElementById('ia-kpi-compra').textContent = data.suggestedPurchaseUnits ?? 'N/D';
+      document.getElementById('ia-kpi-estado').textContent = data.status || 'Error';
+      document.getElementById('ia-kpi-version').textContent = data.modelVersion || 'FastAPI';
+      document.getElementById('ia-explicacion-box').innerHTML = `
+        <div class="insight-badge" style="background:rgba(168,85,247,0.2);color:#c084fc;">✨</div>
+        <div>
+          <strong>Resultado: ${data.status}</strong>
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.25rem;">${data.explanation || 'Sin detalles'}</div>
+        </div>
+      `;
+      mostrarNotificacion('Predicción generada', 'Pronóstico de demanda actualizado en el panel.', 'success');
+    } catch (err) {
+      outIa.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error de red</span> <span style="font-size:0.82rem;color:#cbd5e1;">${err.message}</span>`;
+    }
   });
 
   // 12. Chat Asesor IA
   document.getElementById('btn-enviar-chat').addEventListener('click', async () => {
+    const outChat = document.getElementById('out-chat');
+    const canal = document.getElementById('chat-canal').value;
+    const question = document.getElementById('chat-pregunta').value.trim();
+
+    if (!question) {
+      mostrarNotificacion('Consulta vacía', 'Escribe una pregunta para el Asistente Comercial.', 'warn');
+      return;
+    }
+
     const body = {
       businessId: inputBusiness.value.trim(),
       branchId: inputBranch.value.trim(),
-      channel: document.getElementById('chat-canal').value,
-      question: document.getElementById('chat-pregunta').value.trim()
+      channel: canal,
+      question
     };
-    const resp = await fetch('/api/v1/chat/asesor', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-    });
-    if (resp.ok) {
-      document.getElementById('out-chat').textContent = JSON.stringify(await resp.json(), null, 2);
+
+    outChat.innerHTML = `<span style="color:#94a3b8;">Consultando catálogo y existencias verificables...</span>`;
+
+    try {
+      const resp = await fetch('/api/v1/chat/asesor', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      const data = await resp.json().catch(() => ({}));
+
+      if (resp.ok) {
+        const respuestaTexto = data.answer || data.respuesta || data.response || data.message || 'Respuesta recibida del asesor comercial.';
+        const fuentes = Array.isArray(data.sources || data.fuentes) ? (data.sources || data.fuentes) : [];
+        const fuentesHtml = fuentes.length > 0
+          ? `<div style="margin-top:0.65rem;padding-top:0.55rem;border-top:1px solid rgba(148,163,184,0.18);font-size:0.78rem;color:#94a3b8;">
+               <strong>Fuentes verificadas:</strong> ${fuentes.map((f) => typeof f === 'string' ? f : (f.nombre || f.sku || f.productId || JSON.stringify(f))).join(' • ')}
+             </div>`
+          : '';
+
+        outChat.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.55rem;">
+            <span class="tag-pill tag-violet">🤖 RESPUESTA DEL ASESOR IA</span>
+            <span style="font-size:0.78rem;color:#38bdf8;">Canal: ${canal === 'staff' ? 'Staff Interno' : 'Cliente Público'}</span>
+          </div>
+          <div style="font-size:0.86rem;color:#f1f5f9;line-height:1.65;white-space:normal;">
+            ${respuestaTexto}
+          </div>
+          ${fuentesHtml}
+        `;
+      } else {
+        outChat.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error HTTP ${resp.status}</span> <span style="font-size:0.82rem;color:#cbd5e1;">${data.error || 'No se pudo procesar la consulta.'}</span>`;
+      }
+    } catch (err) {
+      outChat.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error de red</span> <span style="font-size:0.82rem;color:#cbd5e1;">${err.message}</span>`;
     }
   });
 
   // 13. Respaldo JSON (Protegido para ADMIN)
   document.getElementById('btn-exportar-respaldo').addEventListener('click', async () => {
+    const outConfig = document.getElementById('out-config');
     const businessId = inputBusiness.value.trim();
-    const resp = await fetch(`/api/v1/respaldos/negocio/${businessId}/exportar`);
-    if (resp.ok) {
-      document.getElementById('out-config').textContent = JSON.stringify(await resp.json(), null, 2);
-      mostrarNotificacion('Respaldo generado', 'Copia lógica exportada en formato JSON.', 'success');
+    if (!businessId) {
+      mostrarNotificacion('Falta Business ID', 'Configura el UUID del negocio antes de exportar.', 'warn');
+      return;
+    }
+
+    try {
+      const resp = await fetch(`/api/v1/respaldos/negocio/${businessId}/exportar`);
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok) {
+        const totalProds = Array.isArray(data.productos) ? data.productos.length : (data.totalProductos ?? 'Incluido');
+        const totalVentas = Array.isArray(data.ventas) ? data.ventas.length : (data.totalVentas ?? 'Incluido');
+
+        outConfig.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+            <span class="tag-pill tag-green">💾 RESPALDO LÓGICO GENERADO</span>
+            <span style="font-size:0.8rem;color:#34d399;">Formato JSON Íntegro</span>
+          </div>
+          <div style="font-size:0.82rem;color:#cbd5e1;line-height:1.6;">
+            <div><strong>Negocio respaldado:</strong> <code style="color:#38bdf8;">${businessId}</code></div>
+            <div><strong>Productos incluidos:</strong> ${totalProds} • <strong>Ventas incluidas:</strong> ${totalVentas}</div>
+            <div><strong>Fecha de exportación:</strong> ${new Date().toLocaleString()}</div>
+          </div>
+        `;
+        mostrarNotificacion('Respaldo generado', 'Copia lógica exportada en formato JSON.', 'success');
+      } else {
+        outConfig.innerHTML = `<span class="tag-pill tag-amber">🔒 Acceso denegado (${resp.status})</span> <span style="font-size:0.82rem;color:#cbd5e1;">Solo usuarios con rol ADMIN pueden exportar respaldos.</span>`;
+      }
+    } catch (err) {
+      outConfig.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error de red</span> <span style="font-size:0.82rem;color:#cbd5e1;">${err.message}</span>`;
     }
   });
 
@@ -688,7 +821,7 @@ document.addEventListener('click', async (e) => {
   }
 
   btn.disabled = true;
-  outCaja.textContent = 'Procesando venta...';
+  outCaja.innerHTML = `<span style="color:#94a3b8;">Procesando venta en caja...</span>`;
 
   try {
     const resp = await fetch('/api/v1/ventas', {
@@ -718,7 +851,7 @@ document.addEventListener('click', async (e) => {
     mostrarNotificacion('Venta confirmada', `Venta #${data.id.slice(0, 8)} registrada por $${data.total}.`, 'success');
     if (typeof cargarResumenKpi === 'function') cargarResumenKpi();
   } catch (err) {
-    outCaja.textContent = `Error: ${err.message}`;
+    outCaja.innerHTML = `<span class="tag-pill tag-amber">⚠️ Error en caja</span> <span style="font-size:0.82rem;color:#cbd5e1;">${err.message}</span>`;
     mostrarNotificacion('Error en caja', err.message, 'error');
   } finally {
     btn.disabled = false;

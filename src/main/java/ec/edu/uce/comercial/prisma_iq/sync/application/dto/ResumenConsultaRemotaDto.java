@@ -1,11 +1,12 @@
 package ec.edu.uce.comercial.prisma_iq.sync.application.dto;
 
-import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Inventario;
-import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Inventario;
+import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
 
 /**
  * DTO de salida para el modo 'Consulta Remota' (propietario revisando desde su celular o PC).

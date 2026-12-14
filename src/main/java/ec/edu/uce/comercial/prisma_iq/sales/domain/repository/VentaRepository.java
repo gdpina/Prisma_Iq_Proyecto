@@ -1,10 +1,11 @@
 package ec.edu.uce.comercial.prisma_iq.sales.domain.repository;
 
-import ec.edu.uce.comercial.prisma_iq.sales.domain.model.DetalleVenta;
-import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import ec.edu.uce.comercial.prisma_iq.sales.domain.model.DetalleVenta;
+import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
 
 /**
  * Puerto del dominio para persistir y consultar ventas y sus detalles.

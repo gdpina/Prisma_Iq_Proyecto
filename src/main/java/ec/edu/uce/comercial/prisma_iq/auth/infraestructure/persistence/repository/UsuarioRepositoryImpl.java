@@ -1,12 +1,13 @@
 package ec.edu.uce.comercial.prisma_iq.auth.infraestructure.persistence.repository;
 
-import ec.edu.uce.comercial.prisma_iq.auth.domain.model.Usuario;
-import ec.edu.uce.comercial.prisma_iq.auth.domain.repository.UsuarioRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
+
+import ec.edu.uce.comercial.prisma_iq.auth.domain.model.Usuario;
+import ec.edu.uce.comercial.prisma_iq.auth.domain.repository.UsuarioRepository;
 
 /**
  * Adaptador de persistencia que implementa UsuarioRepository usando EntityManager de JPA

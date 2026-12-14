@@ -1,12 +1,13 @@
 package ec.edu.uce.comercial.prisma_iq.sales.infraestructure.persistence.repository;
 
-import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Evidencia;
-import ec.edu.uce.comercial.prisma_iq.sales.domain.repository.EvidenciaRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
+
+import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Evidencia;
+import ec.edu.uce.comercial.prisma_iq.sales.domain.repository.EvidenciaRepository;
 
 /**
  * Adaptador JPA que persiste las evidencias comerciales en PostgreSQL.

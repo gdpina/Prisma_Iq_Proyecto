@@ -1,11 +1,12 @@
 package ec.edu.uce.comercial.prisma_iq.ai.infraestructure.client;
 
-import ec.edu.uce.comercial.prisma_iq.ai.application.dto.RespuestaPronosticoDto;
-import ec.edu.uce.comercial.prisma_iq.ai.application.dto.SolicitudFastApiPronosticoDto;
-import ec.edu.uce.comercial.prisma_iq.ai.domain.port.AiForecastClientPort;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+
+import ec.edu.uce.comercial.prisma_iq.ai.application.dto.RespuestaPronosticoDto;
+import ec.edu.uce.comercial.prisma_iq.ai.application.dto.SolicitudFastApiPronosticoDto;
+import ec.edu.uce.comercial.prisma_iq.ai.domain.port.AiForecastClientPort;
 
 /**
  * Adaptador HTTP/JSON que consume el endpoint privado POST /ai/v1/predecir-demanda

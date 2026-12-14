@@ -1,12 +1,5 @@
 package ec.edu.uce.comercial.prisma_iq.catalog.application;
 
-import ec.edu.uce.comercial.prisma_iq.catalog.application.dto.CrearProductoDto;
-import ec.edu.uce.comercial.prisma_iq.catalog.application.dto.ProductoResponseDto;
-import ec.edu.uce.comercial.prisma_iq.catalog.domain.model.Producto;
-import ec.edu.uce.comercial.prisma_iq.catalog.domain.repository.ProductoRepository;
-import ec.edu.uce.comercial.prisma_iq.inventory.application.InventoryService;
-import ec.edu.uce.comercial.prisma_iq.inventory.application.dto.RegistrarMovimientoDto;
-import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.TipoMovimiento;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -14,6 +7,14 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+
+import ec.edu.uce.comercial.prisma_iq.catalog.application.dto.CrearProductoDto;
+import ec.edu.uce.comercial.prisma_iq.catalog.application.dto.ProductoResponseDto;
+import ec.edu.uce.comercial.prisma_iq.catalog.domain.model.Producto;
+import ec.edu.uce.comercial.prisma_iq.catalog.domain.repository.ProductoRepository;
+import ec.edu.uce.comercial.prisma_iq.inventory.application.InventoryService;
+import ec.edu.uce.comercial.prisma_iq.inventory.application.dto.RegistrarMovimientoDto;
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.TipoMovimiento;
 
 @Service
 public class CatalogService {
@@ -30,7 +31,7 @@ public class CatalogService {
     public ProductoResponseDto crearProducto(CrearProductoDto dto) {
         Producto p = new Producto();
         p.setBusinessId(dto.businessId());
-        p.setCodigo(dto.codigo());
+        p.setSku(dto.sku());
         p.setNombre(dto.nombre());
         p.setCategoria(dto.categoria());
         p.setDescripcion(dto.descripcion());
@@ -68,7 +69,7 @@ public class CatalogService {
    private ProductoResponseDto toResponse(Producto p) {
         return new ProductoResponseDto(
                 p.getId(),
-                p.getCodigo(),
+                p.getSku(),
                 p.getNombre(),
                 p.getCategoria(),
                 p.getDescripcion(),

@@ -1,9 +1,5 @@
 package ec.edu.uce.comercial.prisma_iq.sync.infraestructure.web;
 
-import ec.edu.uce.comercial.prisma_iq.sync.application.SyncService;
-import ec.edu.uce.comercial.prisma_iq.sync.application.dto.LoteSincronizacionDto;
-import ec.edu.uce.comercial.prisma_iq.sync.application.dto.ResultadoSincronizacionDto;
-import ec.edu.uce.comercial.prisma_iq.sync.application.dto.ResumenConsultaRemotaDto;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +9,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import ec.edu.uce.comercial.prisma_iq.sync.application.SyncService;
+import ec.edu.uce.comercial.prisma_iq.sync.application.dto.LoteSincronizacionDto;
+import ec.edu.uce.comercial.prisma_iq.sync.application.dto.ResultadoSincronizacionDto;
+import ec.edu.uce.comercial.prisma_iq.sync.application.dto.ResumenConsultaRemotaDto;
 
 /**
  * Controlador REST que atiende la sincronización offline de la caja principal

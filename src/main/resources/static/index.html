@@ -386,7 +386,7 @@
         <div class="view-header">
           <div>
             <h1>🏷️ Catálogo de Productos</h1>
-            <p>Estructura unificada con código, marca, modelo/variante, costos, precios y stock inicial</p>
+            <p>Estructura unificada con SKU, marca, modelo/variante, costos, precios y stock inicial</p>
           </div>
           <div class="header-actions">
             <input type="file" id="csv-productos-file" accept=".csv" style="display:none;">
@@ -399,7 +399,7 @@
           <div class="card-title">+ Nuevo Producto</div>
           <p class="card-desc">Registra un artículo individual o importa la plantilla CSV completa</p>
           <div class="form-grid">
-            <div><label>Código</label><input id="prod-codigo" placeholder="Ej. ARG-REM-01"></div>
+            <div><label>SKU (Código)</label><input id="prod-sku" placeholder="Ej. ARG-REM-01"></div>
             <div><label>Producto</label><input id="prod-nombre" placeholder="Ej. Argolla de remolque deportiva"></div>
             <div><label>Categoría</label><input id="prod-categoria" placeholder="Accesorios exteriores"></div>
             <div><label>Marca</label><input id="prod-marca" placeholder="Ej. Sparco / Genérica"></div>
@@ -428,7 +428,7 @@
           <table>
             <thead>
               <tr>
-                <th>Código</th>
+                <th>SKU</th>
                 <th>Producto</th>
                 <th>Categoría</th>
                 <th>Descripción / Uso</th>
@@ -528,7 +528,7 @@
                 </div>
               </div>
             </div>
-            <pre id="out-ia">{ "status": "waiting" }</pre>
+            <pre id="out-ia">Listo para proyectar demanda...</pre>
           </div>
         </div>
       </section>
@@ -596,8 +596,8 @@
     </main>
   </div>
 
-  <script src="/js/db-offline.js?v=3"></script>
-  <script src="/js/sync-manager.js?v=3"></script>
-  <script src="/js/app.js?v=3"></script>
+  <script src="/js/db-offline.js?v=4"></script>
+  <script src="/js/sync-manager.js?v=4"></script>
+  <script src="/js/app.js?v=4"></script>
 </body>
 </html>

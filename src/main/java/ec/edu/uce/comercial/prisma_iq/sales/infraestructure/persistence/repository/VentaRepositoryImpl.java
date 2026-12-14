@@ -1,14 +1,15 @@
 package ec.edu.uce.comercial.prisma_iq.sales.infraestructure.persistence.repository;
 
-import ec.edu.uce.comercial.prisma_iq.sales.domain.model.DetalleVenta;
-import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
-import ec.edu.uce.comercial.prisma_iq.sales.domain.repository.VentaRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
+
+import ec.edu.uce.comercial.prisma_iq.sales.domain.model.DetalleVenta;
+import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
+import ec.edu.uce.comercial.prisma_iq.sales.domain.repository.VentaRepository;
 
 /**
  * Adaptador JPA que gestiona ventas y detalles en PostgreSQL.

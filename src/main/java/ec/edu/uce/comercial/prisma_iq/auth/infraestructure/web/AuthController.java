@@ -1,15 +1,16 @@
 package ec.edu.uce.comercial.prisma_iq.auth.infraestructure.web;
 
-import ec.edu.uce.comercial.prisma_iq.auth.application.AuthService;
-import ec.edu.uce.comercial.prisma_iq.auth.application.dto.AuthResponseDto;
-import ec.edu.uce.comercial.prisma_iq.auth.application.dto.LoginRequestDto;
-import ec.edu.uce.comercial.prisma_iq.auth.application.dto.RegistrarUsuarioDto;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import ec.edu.uce.comercial.prisma_iq.auth.application.AuthService;
+import ec.edu.uce.comercial.prisma_iq.auth.application.dto.AuthResponseDto;
+import ec.edu.uce.comercial.prisma_iq.auth.application.dto.LoginRequestDto;
+import ec.edu.uce.comercial.prisma_iq.auth.application.dto.RegistrarUsuarioDto;
 
 /**
  * Controlador REST que expone los endpoints públicos de registro e inicio de sesión

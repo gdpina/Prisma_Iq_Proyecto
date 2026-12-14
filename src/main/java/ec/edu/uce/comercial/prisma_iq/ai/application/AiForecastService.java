@@ -1,5 +1,15 @@
 package ec.edu.uce.comercial.prisma_iq.ai.application;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+
 import ec.edu.uce.comercial.prisma_iq.ai.application.dto.PedirPronosticoPublicoDto;
 import ec.edu.uce.comercial.prisma_iq.ai.application.dto.RespuestaPronosticoDto;
 import ec.edu.uce.comercial.prisma_iq.ai.application.dto.SolicitudFastApiPronosticoDto;
@@ -13,15 +23,6 @@ import ec.edu.uce.comercial.prisma_iq.sales.domain.model.DetalleVenta;
 import ec.edu.uce.comercial.prisma_iq.sales.domain.model.EstadoVenta;
 import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
 import ec.edu.uce.comercial.prisma_iq.sales.domain.repository.VentaRepository;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import org.springframework.stereotype.Service;
 
 @Service
 public class AiForecastService {

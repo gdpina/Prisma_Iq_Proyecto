@@ -1,8 +1,9 @@
 package ec.edu.uce.comercial.prisma_iq.auth.domain.repository;
 
-import ec.edu.uce.comercial.prisma_iq.auth.domain.model.Usuario;
 import java.util.Optional;
 import java.util.UUID;
+
+import ec.edu.uce.comercial.prisma_iq.auth.domain.model.Usuario;
 
 /**
  * Puerto (interfaz) del dominio que define las operaciones de persistencia para Usuario.

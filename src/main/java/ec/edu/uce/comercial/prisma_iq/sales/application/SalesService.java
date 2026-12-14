@@ -1,5 +1,13 @@
 package ec.edu.uce.comercial.prisma_iq.sales.application;
 
+import jakarta.transaction.Transactional;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+
 import ec.edu.uce.comercial.prisma_iq.inventory.application.InventoryService;
 import ec.edu.uce.comercial.prisma_iq.inventory.application.dto.RegistrarMovimientoDto;
 import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.TipoMovimiento;
@@ -12,13 +20,6 @@ import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Evidencia;
 import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
 import ec.edu.uce.comercial.prisma_iq.sales.domain.repository.EvidenciaRepository;
 import ec.edu.uce.comercial.prisma_iq.sales.domain.repository.VentaRepository;
-import jakarta.transaction.Transactional;
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
-import java.time.ZoneId;
-import java.util.List;
-import java.util.UUID;
-import org.springframework.stereotype.Service;
 
 /**
  * Servicio de aplicación que registra ventas de forma idempotente, descuenta existencias

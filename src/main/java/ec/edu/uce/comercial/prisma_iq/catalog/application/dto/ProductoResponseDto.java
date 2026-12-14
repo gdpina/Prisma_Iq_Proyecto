@@ -8,7 +8,7 @@ import java.util.UUID;
  */
 public record ProductoResponseDto(
     UUID productId,
-    String codigo,
+    String sku,
     String nombre,
     String categoria,
     String descripcion,

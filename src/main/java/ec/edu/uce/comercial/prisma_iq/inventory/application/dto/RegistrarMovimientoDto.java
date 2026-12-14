@@ -1,10 +1,11 @@
 package ec.edu.uce.comercial.prisma_iq.inventory.application.dto;
 
-import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.TipoMovimiento;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.util.UUID;
+
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.TipoMovimiento;
 
 /**
  * DTO de entrada para registrar inventario inicial, compras, devoluciones o ajustes.

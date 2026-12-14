@@ -1,9 +1,10 @@
 package ec.edu.uce.comercial.prisma_iq.inventory.domain.repository;
 
-import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Inventario;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Inventario;
 
 /**
  * Puerto del dominio para gestionar existencias por sucursal y producto.
