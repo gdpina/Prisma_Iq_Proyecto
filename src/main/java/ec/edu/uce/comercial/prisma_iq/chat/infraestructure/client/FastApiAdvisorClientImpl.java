@@ -1,6 +1,8 @@
 package ec.edu.uce.comercial.prisma_iq.chat.infraestructure.client;
 
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -15,6 +17,7 @@ import ec.edu.uce.comercial.prisma_iq.chat.domain.port.AiAdvisorClientPort;
 @Component
 public class FastApiAdvisorClientImpl implements AiAdvisorClientPort {
 
+    private static final Logger log = LoggerFactory.getLogger(FastApiAdvisorClientImpl.class);
     private final RestClient aiRestClient;
 
     public FastApiAdvisorClientImpl(RestClient aiRestClient) {
@@ -32,16 +35,17 @@ public class FastApiAdvisorClientImpl implements AiAdvisorClientPort {
                     .body(RespuestaFastApiAsesorDto.class);
         } catch (Exception ex) {
             // Respuesta controlada si el servicio FastAPI de Fabricio aún no está activo
+            log.warn("Fallo al consultar /ai/v1/asesor: {}", ex.getMessage());
             return new RespuestaFastApiAsesorDto(
                     solicitud.conversationId(),
                     "service_unavailable",
-                    "El asesor inteligente no está disponible en este momento.",
+                    "El asesor inteligente no está disponible en este momento. Intenta nuevamente en unos segundos.",
                     List.of(),
                     List.of(),
                     "unverified",
                     List.of(),
                     List.of(),
-                    List.of("Error de conexión con servicio IA: " + ex.getMessage()));
+                    List.of("Servicio de IA temporalmente inaccesible."));
         }
     }
 }

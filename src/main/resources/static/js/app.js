@@ -29,6 +29,69 @@ function mostrarNotificacion(titulo, mensaje, tipo = 'success') {
   }, 4600);
 }
 
+// Evita mostrar múltiples avisos simultáneos si varias peticiones fallan por sesión expirada
+let avisoSesionMostrado = false;
+
+// Estado del carrito multi-ítem en Caja
+let carritoCaja = [];
+
+function renderizarCarritoCaja() {
+  const panel = document.getElementById('carrito-caja-panel');
+  const tbody = document.getElementById('tabla-carrito-caja');
+  const totalEl = document.getElementById('carrito-total-usd');
+  if (!panel || !tbody || !totalEl) return;
+
+  if (carritoCaja.length === 0) {
+    panel.style.display = 'none';
+    tbody.innerHTML = '';
+    totalEl.textContent = '$ 0.00';
+    return;
+  }
+
+  panel.style.display = 'block';
+  let total = 0;
+
+  tbody.innerHTML = carritoCaja.map((item, idx) => {
+    const subtotal = item.cantidad * item.precioUnitario;
+    total += subtotal;
+    return `
+      <tr>
+        <td><strong>${item.etiqueta}</strong></td>
+        <td>${item.cantidad}</td>
+        <td>$ ${item.precioUnitario.toFixed(2)}</td>
+        <td><strong>$ ${subtotal.toFixed(2)}</strong></td>
+        <td>
+          <button type="button" class="btn" data-remove-idx="${idx}" style="padding:0.2rem 0.55rem;font-size:0.75rem;background:#dc2626;color:#fff;border-color:transparent;">Quitar</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  totalEl.textContent = `$ ${total.toFixed(2)}`;
+}
+
+// Rellena el selector de productos de Caja con el catálogo online o cacheado en IndexedDB
+function poblarSelectorProductosCaja(lista) {
+  const select = document.getElementById('venta-product-select');
+  if (!select) return;
+
+  const activos = (lista || []).filter((p) => p.activo !== false);
+  select.innerHTML = '<option value="">-- Elige un producto del catálogo --</option>' +
+    activos.map((p) => `
+      <option value="${p.productId}" data-precio="${p.precioVenta}" data-label="${p.sku || 'S/N'} · ${p.nombre}">
+        ${p.sku || 'S/N'} · ${p.nombre} ($${Number(p.precioVenta).toFixed(2)})
+      </option>
+    `).join('');
+
+  select.onchange = () => {
+    const opt = select.options[select.selectedIndex];
+    if (opt && opt.value) {
+      document.getElementById('venta-product-id').value = opt.value;
+      document.getElementById('venta-precio').value = Number(opt.getAttribute('data-precio') || 0).toFixed(2);
+    }
+  };
+}
+
 // Interceptor global: adjunta automáticamente el token JWT en cada petición /api/
 const _originalFetch = window.fetch;
 window.fetch = async function (resource, config = {}) {
@@ -43,13 +106,45 @@ window.fetch = async function (resource, config = {}) {
   }
 
   const response = await _originalFetch(resource, config);
-  if (response.status === 403) {
-    mostrarNotificacion(
-      'Permisos insuficientes (403)',
-      'Tu rol actual no tiene autorización para ejecutar esta acción o tu sesión expiró.',
-      'error'
-    );
+
+  if ((response.status === 401 || response.status === 403) && url && !url.includes('/api/v1/auth/')) {
+    const rolActual = localStorage.getItem('prisma_rol');
+    const metodo = (config.method || 'GET').toUpperCase();
+
+    if (rolActual === 'CONSULTA' && metodo !== 'GET') {
+      mostrarNotificacion(
+        'Modo solo lectura (403)',
+        'Tu cuenta con rol CONSULTA no tiene permisos para modificar datos.',
+        'error'
+      );
+    } else if (token) {
+      localStorage.removeItem('prisma_jwt_token');
+      localStorage.removeItem('prisma_username');
+      localStorage.removeItem('prisma_rol');
+
+      const nameEl = document.getElementById('user-display-name');
+      const roleEl = document.getElementById('user-display-role');
+      const avatarEl = document.getElementById('user-avatar');
+      const btnAction = document.getElementById('btn-auth-action');
+      const modal = document.getElementById('auth-modal');
+
+      if (nameEl) nameEl.textContent = 'Invitado';
+      if (roleEl) roleEl.textContent = 'Sin sesión';
+      if (avatarEl) avatarEl.textContent = '??';
+      if (btnAction) btnAction.textContent = 'Iniciar Sesión';
+      if (modal) modal.classList.remove('hidden');
+
+      if (!avisoSesionMostrado) {
+        avisoSesionMostrado = true;
+        mostrarNotificacion(
+          'Sesión expirada o sin permisos',
+          'Vuelve a iniciar sesión para renovar tu token de acceso.',
+          'warn'
+        );
+      }
+    }
   }
+
   return response;
 };
 
@@ -129,6 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
       localStorage.removeItem('prisma_jwt_token');
       localStorage.removeItem('prisma_username');
       localStorage.removeItem('prisma_rol');
+      avisoSesionMostrado = false;
       actualizarBarraUsuario();
       mostrarNotificacion('Sesión cerrada', 'Has salido de tu cuenta de forma segura.', 'warn');
     } else {
@@ -137,6 +233,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function guardarSesionJwt(data) {
+    avisoSesionMostrado = false;
     localStorage.setItem('prisma_jwt_token', data.token);
     localStorage.setItem('prisma_username', data.username);
     localStorage.setItem('prisma_rol', data.rol);
@@ -146,6 +243,7 @@ document.addEventListener('DOMContentLoaded', () => {
     actualizarBarraUsuario();
     mostrarNotificacion(`Bienvenido, ${data.username}`, `Sesión iniciada con rol ${data.rol}.`, 'success');
     cargarResumenKpi();
+    cargarProductos();
     if (typeof sincronizarColaOffline === 'function') sincronizarColaOffline();
   }
 
@@ -216,7 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (targetSection) targetSection.classList.add('active');
 
       if (targetId === 'view-inicio') cargarResumenKpi();
-      if (targetId === 'view-productos') cargarProductos();
+      if (targetId === 'view-productos' || targetId === 'view-ventas') cargarProductos();
       if (targetId === 'view-inventario') cargarInventario();
     });
   });
@@ -229,7 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 5. Indicadores de conexión y cola offline
+  // 5. Indicadores de conexión, cola offline y catálogo local
   function actualizarEstadoRed() {
     const badge = document.getElementById('red-badge');
     if (navigator.onLine) {
@@ -248,6 +346,12 @@ document.addEventListener('DOMContentLoaded', () => {
     obtenerVentasPendientes().then((lista) => {
       document.getElementById('cola-badge').textContent = `Cola offline: ${lista.length}`;
     }).catch((err) => console.warn('Cola offline:', err));
+  }
+
+  if (typeof obtenerCatalogoLocal === 'function') {
+    obtenerCatalogoLocal().then((locales) => {
+      if (locales.length > 0) poblarSelectorProductosCaja(locales);
+    }).catch((err) => console.warn('Catálogo local:', err));
   }
 
   // 6. Configuración: Crear Negocio y guardar IDs
@@ -316,6 +420,7 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
     mostrarNotificacion('Contexto actualizado', 'Business ID y Branch ID guardados localmente.', 'success');
     cargarResumenKpi();
+    cargarProductos();
   });
 
   // 7. Dashboard Inicio & Consulta Remota
@@ -353,6 +458,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (respProd && respProd.ok) {
         const prods = await respProd.json();
         document.getElementById('kpi-productos-count').textContent = prods.length;
+        if (typeof guardarCatalogoLocal === 'function') await guardarCatalogoLocal(prods);
+        poblarSelectorProductosCaja(prods);
       }
     } catch (e) {
       console.warn('Error cargando resumen:', e);
@@ -361,15 +468,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-refresh-kpi').addEventListener('click', cargarResumenKpi);
 
-  // 8. Productos (Tabla 12 columnas con SKU + Importador CSV en lote transaccional)
+  // 8. Productos + Sincronización con IndexedDB para Caja Offline
   async function cargarProductos() {
     const businessId = inputBusiness.value.trim();
+    const token = localStorage.getItem('prisma_jwt_token');
     if (!businessId) return;
-    const resp = await fetch(`/api/v1/productos/negocio/${businessId}`);
-    if (!resp.ok) return;
-    const lista = await resp.json();
 
-    document.getElementById('tabla-productos').innerHTML = lista.map((p) => `
+    let lista = [];
+    if (navigator.onLine && token) {
+      try {
+        const resp = await fetch(`/api/v1/productos/negocio/${businessId}`);
+        if (resp.ok) {
+          lista = await resp.json();
+          if (typeof guardarCatalogoLocal === 'function') await guardarCatalogoLocal(lista);
+        }
+      } catch (e) {
+        console.warn('Cargando catálogo desde IndexedDB:', e);
+      }
+    }
+
+    if (lista.length === 0 && typeof obtenerCatalogoLocal === 'function') {
+      lista = await obtenerCatalogoLocal();
+    }
+
+    poblarSelectorProductosCaja(lista);
+
+    const tbody = document.getElementById('tabla-productos');
+    if (!tbody) return;
+    tbody.innerHTML = lista.map((p) => `
       <tr>
         <td><strong>${p.sku || '-'}</strong></td>
         <td>${p.nombre}</td>
@@ -479,10 +605,50 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-listar-productos').addEventListener('click', cargarProductos);
 
+  // 8b. Botones del Carrito Multi-Ítem en Caja
+  document.getElementById('btn-agregar-item-carrito')?.addEventListener('click', () => {
+    const select = document.getElementById('venta-product-select');
+    const productId = document.getElementById('venta-product-id').value.trim();
+    const cantidad = parseInt(document.getElementById('venta-cantidad').value || '1', 10);
+    const precioUnitario = parseFloat((document.getElementById('venta-precio').value || '0').replace(',', '.'));
+
+    if (!productId || cantidad < 1 || precioUnitario < 0) {
+      mostrarNotificacion('Ítem inválido', 'Selecciona un producto válido, cantidad y precio.', 'warn');
+      return;
+    }
+
+    const opt = select && select.selectedIndex > 0 ? select.options[select.selectedIndex] : null;
+    const etiqueta = opt ? opt.getAttribute('data-label') : productId.slice(0, 8);
+
+    const existente = carritoCaja.find((i) => i.productId === productId && i.precioUnitario === precioUnitario);
+    if (existente) {
+      existente.cantidad += cantidad;
+    } else {
+      carritoCaja.push({ productId, cantidad, precioUnitario, etiqueta });
+    }
+
+    renderizarCarritoCaja();
+    mostrarNotificacion('Agregado al carrito', `${cantidad}x ${etiqueta}`, 'success');
+  });
+
+  document.getElementById('btn-limpiar-carrito')?.addEventListener('click', () => {
+    carritoCaja = [];
+    renderizarCarritoCaja();
+  });
+
+  document.getElementById('tabla-carrito-caja')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remove-idx]');
+    if (!btn) return;
+    const idx = parseInt(btn.getAttribute('data-remove-idx'), 10);
+    carritoCaja.splice(idx, 1);
+    renderizarCarritoCaja();
+  });
+
   // 9. Inventario
   window.cargarInventario = async function () {
     const branchId = inputBranch.value.trim();
-    if (!branchId) return;
+    const token = localStorage.getItem('prisma_jwt_token');
+    if (!branchId || !token) return;
     const resp = await fetch(`/api/v1/inventario/sucursal/${branchId}`);
     if (!resp.ok) return;
     const lista = await resp.json();
@@ -707,7 +873,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 12. Chat Asesor IA (con productos recomendados, compatibilidad, fuentes y preguntas de aclaración)
+  // 12. Chat Asesor IA
   document.getElementById('btn-enviar-chat').addEventListener('click', async () => {
     const outChat = document.getElementById('out-chat');
     const canal = document.getElementById('chat-canal').value;
@@ -805,7 +971,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const resp = await fetch(`/api/v1/respaldos/negocio/${businessId}/exportar`);
       const data = await resp.json().catch(() => ({}));
       if (resp.ok) {
-        // Descargar archivo físico .json al dispositivo
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const enlace = document.createElement('a');
@@ -816,21 +981,23 @@ document.addEventListener('DOMContentLoaded', () => {
         enlace.remove();
         URL.revokeObjectURL(url);
 
-        const totalProds = Array.isArray(data.productos) ? data.productos.length : (data.totalProductos ?? 'Incluido');
-        const totalVentas = Array.isArray(data.ventas) ? data.ventas.length : (data.totalVentas ?? 'Incluido');
+        const totalProds = Array.isArray(data.productos) ? data.productos.length : 0;
+        const totalVentas = Array.isArray(data.ventas) ? data.ventas.length : 0;
+        const totalDetalles = Array.isArray(data.detallesVenta) ? data.detallesVenta.length : 0;
+        const totalMovs = Array.isArray(data.movimientos) ? data.movimientos.length : 0;
 
         outConfig.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
             <span class="tag-pill tag-green">💾 RESPALDO DESCARGADO (.JSON)</span>
-            <span style="font-size:0.8rem;color:#34d399;">Formato JSON Íntegro</span>
+            <span style="font-size:0.8rem;color:#34d399;">Formato JSON Íntegro v2.0</span>
           </div>
           <div style="font-size:0.82rem;color:#cbd5e1;line-height:1.6;">
             <div><strong>Negocio respaldado:</strong> <code style="color:#38bdf8;">${businessId}</code></div>
-            <div><strong>Productos incluidos:</strong> ${totalProds} • <strong>Ventas incluidas:</strong> ${totalVentas}</div>
+            <div><strong>Contenido:</strong> ${totalProds} productos • ${totalVentas} ventas • ${totalDetalles} detalles • ${totalMovs} movimientos</div>
             <div><strong>Fecha de exportación:</strong> ${new Date().toLocaleString()}</div>
           </div>
         `;
-        mostrarNotificacion('Respaldo descargado', 'Archivo JSON guardado en tu carpeta de Descargas.', 'success');
+        mostrarNotificacion('Respaldo descargado', 'Archivo JSON completo guardado en tu carpeta de Descargas.', 'success');
       } else {
         outConfig.innerHTML = `<span class="tag-pill tag-amber">🔒 Acceso denegado (${resp.status})</span> <span style="font-size:0.82rem;color:#cbd5e1;">Solo usuarios con rol ADMIN pueden exportar respaldos.</span>`;
       }
@@ -866,7 +1033,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <div style="font-size:0.82rem;color:#cbd5e1;line-height:1.6;">
             <div><strong>Archivo:</strong> ${file.name}</div>
-            <div><strong>Resultado:</strong> ${data.mensaje || 'Datos restaurados correctamente en PostgreSQL.'}</div>
+            <div><strong>Nuevos registros:</strong> ${data.productosRestaurados ?? 0} productos • ${data.ventasRestauradas ?? 0} ventas • ${data.movimientosRestaurados ?? 0} movimientos</div>
           </div>
         `;
         mostrarNotificacion('Restauración exitosa', 'El respaldo comercial fue restaurado sin duplicados.', 'success');
@@ -882,38 +1049,60 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // Inicialización al abrir la aplicación
   cargarResumenKpi();
+  cargarProductos();
+  if (typeof sincronizarColaOffline === 'function') {
+    sincronizarColaOffline();
+  }
 });
 
-// Delegación global para el botón Confirmar Venta con soporte Offline-First (IndexedDB)
+// Delegación global para Confirmar Venta (soporta 1 ítem rápido o múltiples ítems en carrito, Online y Offline)
 document.addEventListener('click', async (e) => {
   const btn = e.target.closest('#btn-registrar-venta');
   if (!btn) return;
 
   const businessId = document.getElementById('ctx-business-id')?.value.trim();
   const branchId = document.getElementById('ctx-branch-id')?.value.trim();
-  const productId = document.getElementById('venta-product-id')?.value.trim();
-  const cantidad = parseInt(document.getElementById('venta-cantidad')?.value || '1', 10);
-  const precioUnitario = parseFloat((document.getElementById('venta-precio')?.value || '0').replace(',', '.'));
   const outCaja = document.getElementById('out-caja');
 
-  if (!businessId || !branchId || !productId) {
-    mostrarNotificacion('Datos incompletos', 'Ingresa Business ID, Branch ID y Product ID.', 'warn');
+  // Construimos la lista de ítems desde el carrito o desde el formulario rápido
+  let itemsAEnviar = [];
+  if (carritoCaja.length > 0) {
+    itemsAEnviar = carritoCaja.map(({ productId, cantidad, precioUnitario }) => ({
+      productId,
+      cantidad,
+      precioUnitario
+    }));
+  } else {
+    const productId = document.getElementById('venta-product-id')?.value.trim();
+    const cantidad = parseInt(document.getElementById('venta-cantidad')?.value || '1', 10);
+    const precioUnitario = parseFloat((document.getElementById('venta-precio')?.value || '0').replace(',', '.'));
+    if (productId) {
+      itemsAEnviar = [{ productId, cantidad, precioUnitario }];
+    }
+  }
+
+  if (!businessId || !branchId || itemsAEnviar.length === 0) {
+    mostrarNotificacion('Datos incompletos', 'Selecciona un producto del catálogo (o ingresa su UUID) antes de confirmar.', 'warn');
     return;
   }
 
-  const itemVenta = { productId, cantidad, precioUnitario };
-  const totalEstimado = (cantidad * precioUnitario).toFixed(2);
+  const totalEstimado = itemsAEnviar
+    .reduce((acc, it) => acc + (it.cantidad * it.precioUnitario), 0)
+    .toFixed(2);
 
-  // Función auxiliar para encolar en IndexedDB si no hay internet o el servidor no responde
   async function encolarVentaOffline() {
-    const ventaLocal = await guardarVentaLocal(businessId, branchId, itemVenta);
+    const ventaLocal = await guardarVentaLocal(businessId, branchId, itemsAEnviar);
     const pendientes = await obtenerVentasPendientes();
     if (typeof actualizarContadorCola === 'function') actualizarContadorCola(pendientes.length);
 
+    carritoCaja = [];
+    renderizarCarritoCaja();
+
     outCaja.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
-        <span class="tag-pill tag-amber">📴 GUARDADA EN COLA OFFLINE</span>
+        <span class="tag-pill tag-amber">📴 GUARDADA EN COLA OFFLINE (${itemsAEnviar.length} ítem(s))</span>
         <strong style="font-size:1.1rem;color:#fbbf24;">Total: $ ${totalEstimado}</strong>
       </div>
       <div style="font-size:0.82rem;color:#cbd5e1;line-height:1.6;">
@@ -941,15 +1130,18 @@ document.addEventListener('click', async (e) => {
         businessId,
         branchId,
         origenOffline: false,
-        items: [itemVenta]
+        items: itemsAEnviar
       })
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) throw new Error(data.error || data.message || `Error HTTP ${resp.status}`);
 
+    carritoCaja = [];
+    renderizarCarritoCaja();
+
     outCaja.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
-        <span class="tag-pill tag-green">✓ VENTA ${data.estado}</span>
+        <span class="tag-pill tag-green">✓ VENTA ${data.estado} (${itemsAEnviar.length} ítem(s))</span>
         <strong style="font-size:1.15rem;color:#34d399;">Total: $ ${Number(data.total).toFixed(2)}</strong>
       </div>
       <div style="font-size:0.82rem;color:#cbd5e1;line-height:1.6;">
@@ -960,7 +1152,6 @@ document.addEventListener('click', async (e) => {
     mostrarNotificacion('Venta confirmada', `Venta #${data.id.slice(0, 8)} registrada por $${data.total}.`, 'success');
     if (typeof cargarResumenKpi === 'function') cargarResumenKpi();
   } catch (err) {
-    // Si fue fallo de red (TypeError: Failed to fetch), guardar en IndexedDB en lugar de perder la venta
     if (err instanceof TypeError) {
       await encolarVentaOffline();
     } else {

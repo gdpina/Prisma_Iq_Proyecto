@@ -1,5 +1,7 @@
 package ec.edu.uce.comercial.prisma_iq.ai.infraestructure.client;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -15,6 +17,7 @@ import ec.edu.uce.comercial.prisma_iq.ai.domain.port.AiForecastClientPort;
 @Component
 public class FastApiForecastClientImpl implements AiForecastClientPort {
 
+    private static final Logger log = LoggerFactory.getLogger(FastApiForecastClientImpl.class);
     private final RestClient aiRestClient;
 
     public FastApiForecastClientImpl(RestClient aiRestClient) {
@@ -32,6 +35,7 @@ public class FastApiForecastClientImpl implements AiForecastClientPort {
                     .body(RespuestaPronosticoDto.class);
         } catch (Exception ex) {
             // Si el contenedor de IA aún no está levantado o hay timeout, devolvemos estado controlado
+            log.warn("Fallo al consultar /ai/v1/predecir-demanda: {}", ex.getMessage());
             return new RespuestaPronosticoDto(
                     "service_unavailable",
                     solicitud.productId(),
@@ -39,7 +43,7 @@ public class FastApiForecastClientImpl implements AiForecastClientPort {
                     null,
                     null,
                     "none",
-                    "El servicio de IA no responde en este momento: " + ex.getMessage());
+                    "El motor de pronósticos no respondió a tiempo. Verifica que el contenedor FastAPI esté activo.");
         }
     }
 }

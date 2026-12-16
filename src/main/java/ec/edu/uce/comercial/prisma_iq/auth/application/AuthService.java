@@ -1,10 +1,15 @@
 package ec.edu.uce.comercial.prisma_iq.auth.application;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.Map;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import ec.edu.uce.comercial.prisma_iq.auth.application.dto.AuthResponseDto;
 import ec.edu.uce.comercial.prisma_iq.auth.application.dto.LoginRequestDto;
@@ -32,9 +37,26 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
-    // Valida que no exista el usuario, encripta su contraseña y lo guarda en PostgreSQL
+    // Permite el registro inicial del primer ADMIN; si el negocio ya tiene usuarios, exige token ADMIN
     @Transactional
-    public AuthResponseDto registrar(RegistrarUsuarioDto dto) {
+    public AuthResponseDto registrar(RegistrarUsuarioDto dto, HttpServletRequest request) {
+        boolean negocioYaTieneUsuarios = usuarioRepository.existePorNegocio(dto.businessId());
+        if (negocioYaTieneUsuarios) {
+            String authHeader = request != null ? request.getHeader("Authorization") : null;
+            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Este negocio ya tiene un administrador. Inicia sesión como ADMIN para registrar más usuarios.");
+            }
+            Map<String, String> claims = jwtService.validarYExtraerClaims(authHeader.substring(7));
+            if (claims == null || !"ADMIN".equalsIgnoreCase(claims.get("rol"))
+                    || !dto.businessId().toString().equals(claims.get("businessId"))) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Solo un ADMIN del mismo negocio puede crear cuentas adicionales.");
+            }
+        }
+
         String userClean = dto.username().trim();
         if (usuarioRepository.existePorUsername(userClean)) {
             throw new IllegalArgumentException("El nombre de usuario ya existe");

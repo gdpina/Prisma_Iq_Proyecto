@@ -41,6 +41,7 @@ public class SalesController {
             @Valid @RequestBody RegistrarVentaDto dto,
             HttpServletRequest request) {
         tenantAccessGuard.validarAccesoNegocio(request, dto.businessId(), true);
+        tenantAccessGuard.validarAccesoSucursal(request, dto.branchId(), true);
         return ResponseEntity.ok(salesService.registrarVenta(dto));
     }
 
@@ -49,7 +50,7 @@ public class SalesController {
             @PathVariable UUID saleId,
             @RequestParam(defaultValue = "Anulación solicitada en caja") String motivo,
             HttpServletRequest request) {
-        tenantAccessGuard.validarAccesoNegocio(request, null, true);
+        tenantAccessGuard.validarAccesoVenta(request, saleId, true);
         return ResponseEntity.ok(salesService.anularVenta(saleId, motivo));
     }
 
@@ -57,7 +58,7 @@ public class SalesController {
     public ResponseEntity<List<Venta>> listarPorSucursal(
             @PathVariable UUID branchId,
             HttpServletRequest request) {
-        tenantAccessGuard.validarAccesoNegocio(request, null, false);
+        tenantAccessGuard.validarAccesoSucursal(request, branchId, false);
         return ResponseEntity.ok(salesService.listarPorSucursal(branchId));
     }
 
@@ -65,7 +66,7 @@ public class SalesController {
     public ResponseEntity<Evidencia> registrarEvidencia(
             @Valid @RequestBody RegistrarEvidenciaDto dto,
             HttpServletRequest request) {
-        tenantAccessGuard.validarAccesoNegocio(request, null, true);
+        tenantAccessGuard.validarAccesoNegocio(request, dto.businessId(), true);
         return ResponseEntity.ok(salesService.registrarEvidencia(dto));
     }
 
@@ -73,7 +74,7 @@ public class SalesController {
     public ResponseEntity<List<Evidencia>> listarEvidencias(
             @PathVariable UUID referenciaId,
             HttpServletRequest request) {
-        tenantAccessGuard.validarAccesoNegocio(request, null, false);
+        tenantAccessGuard.validarAccesoVenta(request, referenciaId, false);
         return ResponseEntity.ok(salesService.listarEvidencias(referenciaId));
     }
 }

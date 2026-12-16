@@ -1,5 +1,6 @@
 package ec.edu.uce.comercial.prisma_iq.auth.infraestructure.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,9 +29,12 @@ public class AuthController {
 
     // Endpoint POST /api/v1/auth/registro
     @PostMapping("/registro")
-    public ResponseEntity<AuthResponseDto> registrar(@Valid @RequestBody RegistrarUsuarioDto dto) {
-        return ResponseEntity.ok(authService.registrar(dto));
+    public ResponseEntity<AuthResponseDto> registrar(
+            @Valid @RequestBody RegistrarUsuarioDto dto,
+            HttpServletRequest request) {
+        return ResponseEntity.ok(authService.registrar(dto, request));
     }
+
 
     // Endpoint POST /api/v1/auth/login
     @PostMapping("/login")

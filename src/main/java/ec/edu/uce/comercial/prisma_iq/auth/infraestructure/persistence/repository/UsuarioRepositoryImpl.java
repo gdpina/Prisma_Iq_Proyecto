@@ -20,7 +20,7 @@ public class UsuarioRepositoryImpl implements UsuarioRepository {
     private EntityManager entityManager;
 
     // Inserta un nuevo registro de usuario en la base de datos
-    @Override
+   @Override
     public void guardar(Usuario usuario) {
         if (usuario.getId() == null) {
             entityManager.persist(usuario);
@@ -35,23 +35,33 @@ public class UsuarioRepositoryImpl implements UsuarioRepository {
         return Optional.ofNullable(entityManager.find(Usuario.class, id));
     }
 
+
     // Consulta JPQL que verifica si existe un usuario activo con ese nombre
-    @Override
+   @Override
     public Optional<Usuario> buscarPorUsername(String username) {
-    return entityManager.createQuery(
-            "SELECT u FROM Usuario u WHERE u.username = :username", Usuario.class)
-            .setParameter("username", username)
-            .setMaxResults(1)
-            .getResultList()
-            .stream()
-            .findFirst();
-}
+        return entityManager.createQuery(
+                "SELECT u FROM Usuario u WHERE u.username = :username", Usuario.class)
+                .setParameter("username", username)
+                .setMaxResults(1)
+                .getResultList()
+                .stream()
+                .findFirst();
+    }
 
     @Override
     public boolean existePorUsername(String username) {
         Long count = entityManager.createQuery(
                 "SELECT COUNT(u) FROM Usuario u WHERE u.username = :username", Long.class)
                 .setParameter("username", username)
+                .getSingleResult();
+        return count != null && count > 0;
+    }
+
+    @Override
+    public boolean existePorNegocio(UUID businessId) {
+        Long count = entityManager.createQuery(
+                "SELECT COUNT(u) FROM Usuario u WHERE u.businessId = :businessId", Long.class)
+                .setParameter("businessId", businessId)
                 .getSingleResult();
         return count != null && count > 0;
     }

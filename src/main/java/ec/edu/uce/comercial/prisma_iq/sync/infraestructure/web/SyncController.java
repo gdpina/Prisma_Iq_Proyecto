@@ -17,6 +17,7 @@ import ec.edu.uce.comercial.prisma_iq.sync.application.dto.LoteSincronizacionDto
 import ec.edu.uce.comercial.prisma_iq.sync.application.dto.ResultadoSincronizacionDto;
 import ec.edu.uce.comercial.prisma_iq.sync.application.dto.ResumenConsultaRemotaDto;
 
+
 /**
  * Controlador REST que atiende la sincronización offline de la caja principal
  * y las consultas remotas desde otros dispositivos autorizados.
@@ -39,6 +40,7 @@ public class SyncController {
             @Valid @RequestBody LoteSincronizacionDto lote,
             HttpServletRequest request) {
         tenantAccessGuard.validarAccesoNegocio(request, lote.businessId(), true);
+        tenantAccessGuard.validarAccesoSucursal(request, lote.branchId(), true);
         return ResponseEntity.ok(syncService.sincronizarVentasOffline(lote));
     }
 
@@ -47,7 +49,7 @@ public class SyncController {
     public ResponseEntity<ResumenConsultaRemotaDto> consultarRemoto(
             @PathVariable UUID branchId,
             HttpServletRequest request) {
-        tenantAccessGuard.validarAccesoNegocio(request, null, false);
+        tenantAccessGuard.validarAccesoSucursal(request, branchId, false);
         return ResponseEntity.ok(syncService.obtenerResumenRemoto(branchId));
     }
 }

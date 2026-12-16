@@ -1,4 +1,4 @@
-const CACHE_NAME = 'prismaiq-pwa-v10';
+const CACHE_NAME = 'prismaiq-pwa-v12';
 
 const STATIC_ASSETS = [
   '/',

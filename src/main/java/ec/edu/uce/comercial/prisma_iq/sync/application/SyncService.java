@@ -16,6 +16,7 @@ import ec.edu.uce.comercial.prisma_iq.sales.domain.model.EstadoVenta;
 import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
 import ec.edu.uce.comercial.prisma_iq.sync.application.dto.LoteSincronizacionDto;
 import ec.edu.uce.comercial.prisma_iq.sync.application.dto.ResultadoSincronizacionDto;
+import ec.edu.uce.comercial.prisma_iq.sync.application.dto.ResultadoSincronizacionDto.VentaRechazadaDto;
 import ec.edu.uce.comercial.prisma_iq.sync.application.dto.ResumenConsultaRemotaDto;
 
 /**
@@ -33,37 +34,43 @@ public class SyncService {
         this.inventoryService = inventoryService;
     }
 
-    // Procesa una por una las ventas enviadas desde IndexedDB marcándolas como origenOffline = true
+    // Procesa venta por venta de forma aislada: si una falla, las demás se confirman igual
     public ResultadoSincronizacionDto sincronizarVentasOffline(LoteSincronizacionDto lote) {
         List<UUID> confirmados = new ArrayList<>();
+        List<VentaRechazadaDto> rechazados = new ArrayList<>();
 
         for (RegistrarVentaDto item : lote.ventasPendientes()) {
-            // Aseguramos que lleve el businessId, branchId y la bandera origenOffline en true
-            RegistrarVentaDto ventaOffline = new RegistrarVentaDto(
-                    item.saleId(),
-                    lote.businessId(),
-                    lote.branchId(),
-                    item.fechaHora(),
-                    true,
-                    item.items());
+            try {
+                RegistrarVentaDto ventaOffline = new RegistrarVentaDto(
+                        item.saleId(),
+                        lote.businessId(),
+                        lote.branchId(),
+                        item.fechaHora(),
+                        true,
+                        item.items());
 
-            Venta guardada = salesService.registrarVenta(ventaOffline);
-            confirmados.add(guardada.getId());
+                Venta guardada = salesService.registrarVenta(ventaOffline);
+                confirmados.add(guardada.getId());
+            } catch (Exception ex) {
+                rechazados.add(new VentaRechazadaDto(
+                        item.saleId(),
+                        ex.getMessage() != null ? ex.getMessage() : "Error al procesar la venta"));
+            }
         }
 
         return new ResultadoSincronizacionDto(
                 lote.ventasPendientes().size(),
                 confirmados.size(),
+                rechazados.size(),
                 confirmados,
+                rechazados,
                 OffsetDateTime.now(ZoneId.of("America/Guayaquil")));
     }
 
-    // Genera el reporte consolidado que ve el propietario desde su celular o PC
     public ResumenConsultaRemotaDto obtenerResumenRemoto(UUID branchId) {
         List<Venta> todasLasVentas = salesService.listarPorSucursal(branchId);
         List<Inventario> inventarios = inventoryService.listarStockPorSucursal(branchId);
 
-        // Filtramos solo las ventas completadas para sumar el monto real
         List<Venta> completadas = todasLasVentas.stream()
                 .filter(v -> v.getEstado() == EstadoVenta.COMPLETADA)
                 .toList();
@@ -72,12 +79,10 @@ public class SyncService {
                 .map(Venta::getTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // Contamos cuántos productos están en o por debajo de su stock mínimo
         int bajosDeStock = (int) inventarios.stream()
                 .filter(i -> i.getStockActual() <= i.getStockMinimo())
                 .count();
 
-        // Limitamos a las 20 ventas más recientes para que cargue rápido en datos móviles
         List<Venta> ultimas20 = todasLasVentas.stream().limit(20).toList();
 
         return new ResumenConsultaRemotaDto(

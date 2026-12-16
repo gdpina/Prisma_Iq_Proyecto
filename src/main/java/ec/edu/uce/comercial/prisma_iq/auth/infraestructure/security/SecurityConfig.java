@@ -65,6 +65,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/negocios").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/chat/asesor").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
+                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 
                 .requestMatchers("/api/v1/respaldos/**").hasRole("ADMIN")
 

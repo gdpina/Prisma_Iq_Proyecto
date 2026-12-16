@@ -1,9 +1,8 @@
 package ec.edu.uce.comercial.prisma_iq.chat.application.dto;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
-
-import ec.edu.uce.comercial.prisma_iq.catalog.application.dto.ProductoResponseDto;
 
 /**
  * Contrato JSON acordado en la Sección 06 que Spring Boot envía a FastAPI (/ai/v1/asesor).
@@ -15,6 +14,21 @@ public record SolicitudFastApiAsesorDto(
     UUID conversationId,
     String channel,
     String question,
-    String businessContext,
-    List<ProductoResponseDto> allowedCatalog
-) {}
+    String contextoNegocio,
+    List<ProductoCatalogoAsesorDto> allowedCatalog
+) {
+    public record ProductoCatalogoAsesorDto(
+        UUID productId,
+        String sku,
+        String nombre,
+        String categoria,
+        String descripcion,
+        String marca,
+        String modeloVariante,
+        String unidadMedida,
+        BigDecimal precioVenta,
+        int stockActual,
+        int stockMinimo,
+        boolean activo
+    ) {}
+}

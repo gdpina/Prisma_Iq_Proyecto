@@ -14,4 +14,5 @@ public interface UsuarioRepository {
     Optional<Usuario> buscarPorUsername(String username);
     Optional<Usuario> buscarPorId(UUID id);
     boolean existePorUsername(String username);
+    boolean existePorNegocio(UUID businessId);
 }

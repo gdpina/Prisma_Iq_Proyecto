@@ -12,6 +12,8 @@ public record ResultadoRestauracionDto(
     int sucursalesRestauradas,
     int productosRestaurados,
     int inventariosRestaurados,
+    int movimientosRestaurados,
     int ventasRestauradas,
+    int detallesVentaRestaurados,
     OffsetDateTime fechaRestauracion
 ) {}

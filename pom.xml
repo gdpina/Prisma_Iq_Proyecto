@@ -11,8 +11,8 @@
 	<groupId>ec.edu.uce.comercial</groupId>
 	<artifactId>prisma_Iq</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
+	<name>prisma_Iq</name>
+	<description>Plataforma de Inteligencia Comercial con IA - UCE</description>
 	<url/>
 	<licenses>
 		<license/>
@@ -49,6 +49,11 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>3.0.0</version>
 		</dependency>
 
 		<dependency>

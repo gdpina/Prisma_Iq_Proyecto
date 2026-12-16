@@ -68,7 +68,7 @@
           <input id="reg-username" placeholder="Ej. gabriel_admin">
         </div>
         <div style="margin-bottom:0.75rem;">
-          <label>Contraseña (mínimo 6 caracteres)</label>
+          <label>Contraseña (mínimo 8 caracteres, 1 mayúscula y 1 número)</label>
           <input id="reg-password" type="password" placeholder="••••••••">
         </div>
         <div style="margin-bottom:0.75rem;">
@@ -329,7 +329,7 @@
         <div class="view-header">
           <div>
             <h1>🛒 Punto de Venta (Caja Offline-First)</h1>
-            <p>Opera sin interrupciones con o sin internet; respaldo automático en IndexedDB</p>
+            <p>Opera sin interrupciones con o sin internet; catálogo cacheado y respaldo en IndexedDB</p>
           </div>
           <div class="header-actions">
             <button type="button" id="btn-forzar-sync" class="btn btn-primary">☁️ Sincronizar Cola Ahora</button>
@@ -337,14 +337,38 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Nueva Venta Rápida</div>
-          <p class="card-desc">Se asigna un UUID único en el navegador antes de enviar al servidor</p>
+          <div class="card-title">Nueva Venta (Catálogo Local + Carrito Multi-Ítem)</div>
+          <p class="card-desc">Selecciona un producto del catálogo sincronizado o ingresa su UUID, agrega uno o varios ítems y confirma la venta</p>
           <div class="form-grid">
-            <div><label>Product ID (UUID)</label><input id="venta-product-id" placeholder="UUID del producto a vender"></div>
+            <div>
+              <label>Seleccionar Producto (Catálogo Offline/Online)</label>
+              <select id="venta-product-select">
+                <option value="">-- Elige un producto del catálogo --</option>
+              </select>
+            </div>
+            <div><label>Product ID (UUID)</label><input id="venta-product-id" placeholder="Autocompletado o UUID manual"></div>
             <div><label>Cantidad</label><input id="venta-cantidad" type="number" value="1" min="1"></div>
             <div><label>Precio Unitario (USD)</label><input id="venta-precio" type="number" step="0.01" value="15.00"></div>
           </div>
-          <button type="button" id="btn-registrar-venta" class="btn btn-primary">✓ Confirmar Venta</button>
+
+          <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:0.85rem;">
+            <button type="button" id="btn-agregar-item-carrito" class="btn">+ Agregar al Carrito</button>
+            <button type="button" id="btn-limpiar-carrito" class="btn" style="font-size:0.8rem;">Vaciar Carrito</button>
+            <button type="button" id="btn-registrar-venta" class="btn btn-primary">✓ Confirmar Venta</button>
+          </div>
+
+          <div id="carrito-caja-panel" style="display:none;margin-bottom:0.85rem;overflow-x:auto;">
+            <table>
+              <thead>
+                <tr><th>Producto / SKU</th><th>Cantidad</th><th>Precio Unit.</th><th>Subtotal</th><th>Acción</th></tr>
+              </thead>
+              <tbody id="tabla-carrito-caja"></tbody>
+            </table>
+            <div style="text-align:right;margin-top:0.45rem;font-size:0.95rem;">
+              <strong>Total del Carrito: <span id="carrito-total-usd" style="color:#34d399;">$ 0.00</span></strong>
+            </div>
+          </div>
+
           <pre id="out-caja">Esperando registro en caja...</pre>
         </div>
 
@@ -381,7 +405,7 @@
         </div>
       </section>
 
-      <!-- VISTA 4: PRODUCTOS (12 COLUMNAS + IMPORTADOR CSV EN LOTE) -->
+      <!-- VISTA 4: PRODUCTOS -->
       <section id="view-productos" class="view-section">
         <div class="view-header">
           <div>
@@ -600,8 +624,8 @@
     </main>
   </div>
 
-  <script src="/js/db-offline.js?v=5"></script>
-  <script src="/js/sync-manager.js?v=5"></script>
-  <script src="/js/app.js?v=5"></script>
+  <script src="/js/db-offline.js?v=6"></script>
+  <script src="/js/sync-manager.js?v=6"></script>
+  <script src="/js/app.js?v=6"></script>
 </body>
 </html>

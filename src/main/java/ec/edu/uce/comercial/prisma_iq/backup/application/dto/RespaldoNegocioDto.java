@@ -8,6 +8,8 @@ import ec.edu.uce.comercial.prisma_iq.business.domain.model.Negocio;
 import ec.edu.uce.comercial.prisma_iq.business.domain.model.Sucursal;
 import ec.edu.uce.comercial.prisma_iq.catalog.domain.model.Producto;
 import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Inventario;
+import ec.edu.uce.comercial.prisma_iq.inventory.domain.model.Movimiento;
+import ec.edu.uce.comercial.prisma_iq.sales.domain.model.DetalleVenta;
 import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
 
 /**
@@ -15,12 +17,14 @@ import ec.edu.uce.comercial.prisma_iq.sales.domain.model.Venta;
  * para exportación, auditoría o restauración ante pérdida de dispositivo.
  */
 public record RespaldoNegocioDto(
-    String versionEsquema,
-    OffsetDateTime fechaGeneracion,
+    String version,
+    OffsetDateTime fechaExportacion,
     UUID businessId,
     Negocio negocio,
     List<Sucursal> sucursales,
     List<Producto> productos,
     List<Inventario> inventarios,
-    List<Venta> ventas
+    List<Movimiento> movimientos,
+    List<Venta> ventas,
+    List<DetalleVenta> detallesVenta
 ) {}
